@@ -1,0 +1,12 @@
+PxWeb AI search
+Copyright 2026 Pinegrove ApS
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+pxwebapi/ and deploy/pxweb/ started from the docker/ folder of PxTools/PxWebApi
+(https://github.com/PxTools/PxWebApi), also under the Apache License, Version 2.0.
+
+The images the stack in deploy/ downloads are under their own licences: PxWeb 2, PxWebApi and the packages
+they are built with under the Apache License, Version 2.0; LiteLLM, PostgreSQL with pgvector and
+SeaweedFS under their projects' licences; and PineGrove's knowledge base under the terms in
+LICENSE-knowledge-base.txt (deploy/ in the repo).

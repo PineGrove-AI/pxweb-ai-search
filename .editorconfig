@@ -1,0 +1,6 @@
+root = true
+
+# Namespaces must match folder structure: Application/Search/SearchService.cs is
+# PxWebAiSearch.Api.Application.Search.
+[*.cs]
+dotnet_diagnostic.IDE0130.severity = warning

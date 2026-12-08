@@ -1,0 +1,427 @@
+{
+  "common": {
+    "title": "PxWeb 2.0",
+    "header": {
+      "logo": "PxWeb 2.0",
+      "logo_alt": "Til forsiden",
+      "language_selector": "Sprog/Language"
+    },
+    "errors": {
+      "not_found": {
+        "title": "Siden blev ikke fundet",
+        "description": "Siden, du leder efter, kan være flyttet eller slettet, eller der kan være en fejl i adressen.",
+        "action_text": "Gå tilbage til forrige side"
+      },
+      "generic": {
+        "title": "Beklager, noget gik galt",
+        "description": "Der opstod en teknisk fejl hos os. Prøv at genindlæse siden, eller kom tilbage om nogle minutter.",
+        "action_text": "Genindlæs"
+      },
+      "no_tables_loaded": {
+        "title": "Tabellerne kunne ikke indlæses",
+        "description": "Der opstod en teknisk fejl hos os. Prøv at genindlæse siden, eller kom tilbage om nogle minutter.",
+        "action_text": "Genindlæs"
+      }
+    },
+    "skip_to_main": "Gå til hovedindhold",
+    "skip_to_toolsmenu": "Gå til værktøjsmenu for tabel",
+    "switch_language_landmark": "Vælg sprog",
+    "footer": {
+      "language_header": "Sprog",
+      "copyright": "© Copyright PxTools",
+      "top_button_text": "Til toppen"
+    },
+    "generic_buttons": {
+      "ok": "OK",
+      "cancel": "Annuller",
+      "save": "Gem",
+      "search": "Søg",
+      "close": "Luk"
+    },
+    "generic_tags": {
+      "mandatory": "Skal vælges"
+    },
+    "alert": {
+      "info": "Information:",
+      "success": "Gennemført:",
+      "warning": "Advarsel:",
+      "error": "Fejl:"
+    },
+    "status_messages": {
+      "welcome": "Velkommen til nye PxWeb 2.0! Vi arbejder stadig på at gøre det lettere for dig at finde og bruge de tal, du har brug for  📊✨. [Mere om PxWeb](https://www.pxtools.net/)",
+      "drawer_view": "Visning som diagram er under udvikling.",
+      "drawer_save_file": "Flere filformater er under udvikling.",
+      "drawer_save_api": "Funktion til API-forespørgsel er under udvikling.",
+      "drawer_edit": "Flere værktøjer til at redigere tabellen er under udvikling.",
+      "drawer_help": "Hjælpeafsnittet er under udvikling. Det bliver muligt at tilføje links, der peger direkte på jeres egne hjælpesider.",
+      "tab_definitions": "Indholdet i denne fane er under udvikling."
+    },
+    "breadcrumbs": {
+      "aria_label_breadcrumb": "Brødkrummesti",
+      "breadcrumb_root_title": "Forside",
+      "breadcrumb_home_title": "Forside",
+      "show_more_breadcrumbs": "Vis mere"
+    },
+    "code_snippet": {
+      "copy_button_tooltip": "Kopiér kode",
+      "copy_button_label": "Kopiér kode for ",
+      "copied_button_label": "Koden er kopieret til udklipsholderen",
+      "wrap_code_button_label": "Ombryd linjer",
+      "unwrap_code_button_label": "Ombryd ikke linjer"
+    }
+  },
+  "start_page": {
+    "header": "Velkommen til PxWeb 2.0",
+    "ingress": "Leder du efter den perfekte tabel? Brug søgefeltet og filtrene til at finde de tal, du har brug for. Uanset om du leder efter tendenser, fakta eller bare et underligt tilfredsstillende datasæt, har PxWeb 2.0 det, du skal bruge.",
+    "more_about_label": "Mere om PxWeb 2.0",
+    "more_about_text": "More about Text DA",
+    "no_result_header": "Vi fandt ingen tabeller",
+    "no_result_description": "Prøv et andet søgeord, eller justér dine filtre.",
+    "no_result_search_help": "Søgehjælp",
+    "result_hidden_header": "Resultat",
+    "search_label": "Søg i PxWeb 2.0",
+    "search_placeholder": "",
+    "search_mode": {
+      "aria": "Søgetilstand",
+      "keyword": "Nøgleordssøgning"
+    },
+    "skip_to.filter": "Gå til filter",
+    "skip_to.result": "Gå til resultat",
+    "filter": {
+      "button": "Filter",
+      "back": "Tilbage",
+      "badge": {
+        "aria_one": "{{count}} filter valgt",
+        "aria_other": "{{count}} filtre valgt"
+      },
+      "show_results": "Vis {{value}} resultater",
+      "close": "Luk filter",
+      "header": "Filter",
+      "list_filters_aria": "Valgte filtre",
+      "remove_all_filter": "Fjern alle filtre",
+      "remove_filter_aria": "Fjern filter, {{value}}",
+      "subject": "Emne",
+      "time_unit": "Tidsperiode",
+      "year": {
+        "title": "År",
+        "from_label": "Fra",
+        "to_label": "Til",
+        "from_year": "Fra år",
+        "to_year": "Til år",
+        "clear_selection": "Ryd valg",
+        "no_option": "Ingen resultater"
+      },
+      "variabel": "Variabel",
+      "variabel_search": "Søg efter variabel",
+      "variable_count": "Viser {{countShown}} af {{countTotal}} variabler",
+      "frequency": {
+        "annual": "År",
+        "monthly": "Måned",
+        "quarterly": "Kvartal",
+        "term": "Termin",
+        "weekly": "Uge",
+        "other": "Andet"
+      },
+      "status": {
+        "title": "Status",
+        "updating": "Opdateres",
+        "not_updating": "Opdateres ikke længere"
+      }
+    },
+    "table": {
+      "card_description": "{{title}}. År: {{yearFrom}}-{{yearTo}}. Tidsperiode {{frequency}}. Opdateret {{updatedDate}}. Tabelnummer {{tableNumber}}.",
+      "number_of_tables": "<strong>{{count}}</strong> tabeller",
+      "number_of_tables_found": "<strong>{{count}}</strong> tabeller fundet",
+      "updated_label": "Opdateret",
+      "show_more": "Vis flere",
+      "show_less": "Vis færre",
+      "loading": "Indlæser...",
+      "show_number_of_tables": "Viser {{countShown}} af {{countTotal}}",
+      "show_number_of_tables_aria": "{{countTotal}} tabeller fundet, viser {{countShown}} af {{countTotal}}"
+    }
+  },
+  "presentation_page": {
+    "common": {
+      "table_title_by": "efter",
+      "table_title_and": "og"
+    },
+    "side_menu": {
+      "aria_label_tool_side_menu": "Værktøjsmenu for tabel",
+      "hide": "Skjul",
+      "selection": {
+        "title": "Filter",
+        "variablebox": {
+          "search": {
+            "placeholder": "Søg i listen",
+            "label": "Søg",
+            "aria_label_clear_button_text": "Ryd"
+          },
+          "header": {
+            "tag_selected": "{{selected}} af {{total}} valgt",
+            "tag_mandatory": "Skal vælges",
+            "alert_no_mandatory_values": "Du skal vælge noget i listen, for at tabellen kan vises"
+          },
+          "content": {
+            "select": {
+              "label": "Vælg kategori",
+              "placeholder": "Intet valgt",
+              "change_category": "Skift",
+              "modal": {
+                "cancel_button": "Annuller",
+                "confirm_button": "Gem"
+              }
+            },
+            "mixed_checkbox": "Vælg alle",
+            "mixed_checkbox_search": "Vælg alle resultater",
+            "values_list": {
+              "aria_label": "Liste med {{total}} værdier.",
+              "no_results_heading": "Ingen resultater for “{{search}}”",
+              "no_results_bodyshort": "Prøv et andet søgeord eller en anden stavemåde.",
+              "showing_number_of_values": " {{searchResultsCount}} resultater",
+              "showing_number_of_one_value": " {{searchResultsCount}} resultat"
+            }
+          }
+        }
+      },
+      "view": {
+        "title": "Visning",
+        "table": {
+          "title": "Tabel"
+        },
+        "linechart": {
+          "title": "Kurvediagram"
+        },
+        "barchart": {
+          "title": "Søjlediagram"
+        }
+      },
+      "edit": {
+        "title": "Redigér",
+        "customize": {
+          "title": "Tilpas",
+          "auto_pivot": {
+            "title": "Organisér tabellen automatisk",
+            "aria_label": "Organisér tabellen automatisk",
+            "description": "Arrangerer automatisk rækker og kolonner, så tabellen bliver mere overskuelig",
+            "screen_reader_announcement": "Tabellen er organiseret efter {{table_heading}}"
+          },
+          "pivot": {
+            "title": "Rotér tabellen",
+            "aria_label": "Rotér tabellen med uret",
+            "description": "",
+            "screen_reader_announcement": "Tabellen er roteret efter {{first_variables}} og {{last_variable}}"
+          },
+          "manual_pivoting": {
+            "description": "Arrangér selv rækker og kolonner for at vælge, hvad der vises hvor i tabellen",
+            "title": "Organisér tabellen manuelt",
+            "manual_pivoting_modal": {
+              "label": "Organisér tabellen manuelt",
+              "header": "Arrangér tabellen selv",
+              "info_text": "Vælg, hvad der vises hvor i tabellen, ved at flytte elementer mellem rækker og kolonner og ændre deres rækkefølge.",
+              "stub_title": "Rækker",
+              "header_title": "Kolonner",
+              "cancel_button": "Annuller",
+              "confirm_button": "Gem",
+              "emty_list": "Træk eller flyt elementer hertil",
+              "dialog_opened": "Manuel organisering af tabellen er åbnet. Rækker og kolonner kan omarrangeres.",
+              "keyboard_instructions": "Tryk på mellemrum eller Enter for at tage et element. Brug piletasterne til at flytte det, og tryk på Enter for at slippe det. Tryk på Escape for at annullere.",
+              "item_selected": "{{item}} er valgt. Brug piletasterne til at flytte, Enter til at slippe og Escape til at annullere.",
+              "item_moved": "{{item}} er flyttet til position {{position}} i {{group}}.",
+              "item_dropped": "{{item}} er sluppet i {{group}}.",
+              "move_cancelled": "Flytning af {{item}} er annulleret."
+            }
+          },
+          "change_order": {
+            "title": "Skift rækkefølge",
+            "description": "Beskrivelsestekst..."
+          }
+        },
+        "calculate": {
+          "title": "Beregn",
+          "sum": {
+            "title": "Sum",
+            "description": "Beskrivelsestekst..."
+          }
+        },
+        "hide_display": {
+          "title": "Skjul/vis"
+        }
+      },
+      "save": {
+        "title": "Gem",
+        "file": {
+          "title": "Download som fil",
+          "loading_announcement": "Filen behandles stadig. Vent venligst.",
+          "formats": {
+            "excel": "Excel (.xlsx)",
+            "csv": "Semikolonsepareret med overskrift (.csv)",
+            "px": "Px-fil (.px)",
+            "jsonstat2": "JSON-stat2 (.json)",
+            "html": "HTML (.html)",
+            "parquet": "Parquet (.parquet)",
+            "png": "Diagram (.png)",
+            "svg": "Diagram (.svg)"
+          }
+        },
+        "savequery": {
+          "title": "Link til opdateret tabel",
+          "info": "Skal du bruge tabellen igen? Her får du et link til tabellen, så du ikke behøver at sætte den op igen. Tabellen holdes opdateret, og du vælger selv, hvordan nye tidsperioder tilføjes.",
+          "radio_legend": "Valgmuligheder for nye tidsperioder",
+          "period_options": {
+            "selected": "Tilføj ikke nye tidsperioder - jeg vil kun have dem, jeg har valgt nu",
+            "from": "Tilføj nye tidsperioder",
+            "top": "Tilføj nye tidsperioder, men behold samme antal (når en ny periode tilføjes, fjernes den ældste)"
+          },
+          "create_button": "Hent link",
+          "copy_button": "Kopiér link",
+          "copied_button": "Link kopieret",
+          "create_status": "Linket er oprettet. Klik igen for at kopiere linket",
+          "copy_status": "Linket er kopieret til udklipsholderen",
+          "loading_status": "Opretter link"
+        },
+        "imagefile": {
+          "title": "Gem som diagram",
+          "png": "Diagram (png)"
+        },
+        "link": {
+          "title": "Gem som link",
+          "description": "Beskrivelsestekst..."
+        },
+        "api": {
+          "title": "API",
+          "description": "Her finder du API-forespørgslen til tabellen. Brug GET til korte forespørgsler (under ca. 2 100 tegn) og POST, hvis forespørgslen er lang og mere detaljeret.",
+          "query": "API-forespørgsel",
+          "link_text": "Læs mere om brug af API'et",
+          "link_url": "https://www.pxtools.net/PxWebApi/documentation/user-guide/",
+          "select_format": "Vælg format",
+          "get_button_text": "GET",
+          "post_button_text": "POST",
+          "url_text": "URL",
+          "post_body_text": "POST BODY",
+          "select_http_method_aria": "Vælg HTTP-forespørgselsmetode"
+        }
+      },
+      "help": {
+        "title": "Hjælp"
+      }
+    },
+    "main_content": {
+      "expand_view": "Udvid visning",
+      "shrink_view": "Formindsk visning",
+      "last_updated": "Opdateret",
+      "show_details": "Vis detaljer",
+      "table": {
+        "warnings": {
+          "missing_mandatory": {
+            "title": "Tabellen kan ikke vises",
+            "description": "Du skal vælge noget i filteret"
+          },
+          "to_many_values_selected": {
+            "title": "Tabellen er for stor og kan ikke opdateres",
+            "description1": "Dit nuværende valg giver ",
+            "description2": " celler, mens tabellen højst kan vise ",
+            "description3": " celler. Reducér antallet af valg i filteret. Når denne meddelelse forsvinder, opdateres tabellen som normalt.",
+            "selectedCells": "{{selectedCells}}",
+            "maxCells": "{{maxCells}}"
+          }
+        }
+      },
+      "chart": {
+        "warnings": {
+          "multiple_units": {
+            "title": "Diagrammet kan ikke vises",
+            "description": "Der er valgt forskellige enheder i filteret. De kan ikke vises i samme diagram."
+          }
+        },
+        "legend": {
+          "show_more": "Vis mere",
+          "show_less": "Vis mindre"
+        }
+      },
+      "about_table": {
+        "title": "Information",
+        "footnotes": {
+          "title": "Noter",
+          "missing_heading": "Ingen noter",
+          "missing_text_table": "Tabellen har ingen noter.",
+          "missing_text_selection": "Der er ingen noter til den valgte filtrering.",
+          "symbol_explanation_heading": "Signaturforklaring",
+          "mandatory_heading": "Vigtigt om tabellen",
+          "mandatory_variable_heading": "Vigtigt om",
+          "non_mandatory_heading": "For hele tabellen",
+          "show_all_footnotes": "Vis alle noter til tabellen",
+          "important_about_selection_heading_1": "Der er ",
+          "important_about_selection_heading_2": " vigtige noter til dit valg",
+          "important_about_selection_body": "Klik på denne meddelelse for at læse noterne.",
+          "important_about_selection_heading_one_note_1": "Der er ",
+          "important_about_selection_heading_one_note_2": " vigtig note til dit valg",
+          "important_about_selection_body_one_note": "Klik på denne meddelelse for at læse noten."
+        },
+        "definitions": {
+          "panel_title": "Definitioner",
+          "about_statistics": {
+            "title": "Om statistikken",
+            "description": "Definitioner, forklaringer og anden information om tabellen finder du på tabellens statistikside.",
+            "link_text_definitions": "Definitioner og forklaringer",
+            "link_text_homepage": "Statistikside"
+          },
+          "metadata": {
+            "title": "Metadata",
+            "description": "Her finder du links til variabeldefinitioner og klassifikationer, der bruges i tabellen."
+          }
+        },
+        "details": {
+          "title": "Detaljer",
+          "description": "Beskrivelsestekst...",
+          "boolean_true": "Ja",
+          "boolean_false": "Nej",
+          "base_time": "Basisperiode",
+          "update_frequency": "Opdateringshyppighed",
+          "survey": "Undersøgelse",
+          "link": "Link",
+          "copyright": "Ophavsret",
+          "matrix": "Matrix",
+          "last_updated": "Opdateret",
+          "next_update": "Næste opdatering",
+          "source": "Kilde",
+          "official_statistics": "Officiel statistik",
+          "unit": "Enhed",
+          "reference_time": "Referencetid"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "description": "Beskrivelsestekst...",
+          "missing_heading": "Ingen kontaktoplysninger",
+          "missing_text": "Tabellen har ingen kontaktoplysninger."
+        }
+      },
+      "related": {
+        "title": "Relateret",
+        "description": "Beskrivelsestekst..."
+      }
+    },
+    "footer": {
+      "description": "På denne side kan du følge med, mens Statistiska centralbyrån (SCB) og Statistisk sentralbyrå (SSB) udvikler en ny og mere brugervenlig brugerflade til PxWeb.",
+      "descriptionLink": "Læs mere om projektet på GitHub",
+      "contact": "Kontakt",
+      "projectLeader": "Projektleder",
+      "scrumMaster": "Scrum master",
+      "copyright": "Copyright © 2024 Statistiska centralbyrån og Statistisk sentralbyrå"
+    }
+  },
+  "date": {
+    "simple_date": "{{value, datetime}}",
+    "simple_date_with_time": "{{value, datetime(year: 'numeric'; month: 'numeric'; day: 'numeric'; hour: 'numeric'; minute: 'numeric')}}"
+  },
+  "number": {
+    "simple_number": "{{value, pxNumber}}",
+    "simple_number_with_zero_decimal": "{{value, pxNumber(minimumFractionDigits: 0; maximumFractionDigits: 0;)}}",
+    "simple_number_with_one_decimal": "{{value, pxNumber(minimumFractionDigits: 1; maximumFractionDigits: 1;)}}",
+    "simple_number_with_two_decimals": "{{value, pxNumber(minimumFractionDigits: 2; maximumFractionDigits: 2;)}}",
+    "simple_number_with_three_decimals": "{{value, pxNumber(minimumFractionDigits: 3; maximumFractionDigits: 3;)}}",
+    "simple_number_with_four_decimals": "{{value, pxNumber(minimumFractionDigits: 4; maximumFractionDigits: 4;)}}",
+    "simple_number_with_five_decimals": "{{value, pxNumber(minimumFractionDigits: 5; maximumFractionDigits: 5;)}}",
+    "simple_number_with_six_decimals": "{{value, pxNumber(minimumFractionDigits: 6; maximumFractionDigits: 6;)}}",
+    "simple_number_with_default_formatter": "{{value, number(minimumFractionDigits: 5; maximumFractionDigits: 5; roundingMode: 'halfExpand')}}"
+  }
+}

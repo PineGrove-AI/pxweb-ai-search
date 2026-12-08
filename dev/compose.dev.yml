@@ -1,0 +1,30 @@
+# Local development: the stack in deploy/, with search-api and PxWebApi built from this checkout, and the
+# other apps' ports open on this machine. deploy/.env names this file in COMPOSE_FILE (dev/.env.example), so
+# paths here are relative to deploy/.
+services:
+  search-api:
+    image: pxweb-ai-search-api:dev
+    build:
+      context: ..
+      dockerfile: src/PxWebAiSearch.Api/Dockerfile
+      args:
+        APP_VERSION: dev
+    ports: ["127.0.0.1:5300:5300"]
+
+  pxweb-api:
+    image: pxweb-ai-search-pxwebapi:dev
+    build:
+      context: ..
+      dockerfile: pxwebapi/Dockerfile
+      args:
+        # The PxWebApi image (with plugins) ours is built on. Unset: the default in pxwebapi/Dockerfile.
+        - PXWEBAPI_IMAGE
+    ports: ["127.0.0.1:8081:8080"]
+
+  # For dotnet run (src/PxWebAiSearch.Api/appsettings.Development.json) and a look inside.
+  litellm:
+    ports: ["127.0.0.1:4000:4000"]
+  kb-api:
+    ports: ["127.0.0.1:5259:5259"]
+  kb-web:
+    ports: ["127.0.0.1:3004:3004"]

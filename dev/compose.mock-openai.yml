@@ -1,0 +1,26 @@
+# Test override: the stack against mock_openai.py instead of OpenAI, so no key is needed (dev/README.md).
+# Add it to COMPOSE_FILE in deploy/.env, with OPENAI_BASE_URL=http://mock-openai:8000/v1 and any
+# OPENAI_API_KEY. `docker compose logs mock-openai` then shows what the router sent.
+services:
+  mock-openai:
+    image: python:3.13-slim
+    command: ["python", "-u", "/mock/mock_openai.py", "8000"]
+    environment:
+      # E.g. 3: every third embeddings request is refused with 429, to test the router's retries.
+      MOCK_RATE_LIMIT_EVERY: ${MOCK_RATE_LIMIT_EVERY:-0}
+      # E.g. 40: after 3 requests, everything is refused until 40 s after the first (a spent TPM budget).
+      MOCK_RATE_LIMIT_WINDOW: ${MOCK_RATE_LIMIT_WINDOW:-0}
+      # 1: the 429s carry no Retry-After, so the router's own backoff decides how long to wait.
+      MOCK_NO_RETRY_AFTER: ${MOCK_NO_RETRY_AFTER:-}
+    volumes:
+      - ../dev/mock_openai.py:/mock/mock_openai.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/models')"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  litellm:
+    depends_on:
+      mock-openai:
+        condition: service_healthy
