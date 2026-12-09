@@ -11,7 +11,8 @@ __pycache__/
 /data/
 
 # What deploy/ gets when it runs (setup, your tables and settings): only the folder's own files are tracked.
-/deploy/px/
+/deploy/px/*
+!/deploy/px/README.txt
 /deploy/catalogue/
 /deploy/certs/
 /deploy/docker-compose.override.yml

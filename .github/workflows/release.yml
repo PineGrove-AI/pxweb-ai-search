@@ -98,9 +98,9 @@ jobs:
             grep -q "/pinegrove-ai/$NAME:$GITHUB_REF_NAME@$DIGEST " deploy/docker-compose.yml || { echo "$NAME isn't in deploy/docker-compose.yml" >&2; exit 1; }
           done
 
-      # Whoever runs the zip downloads every image without a login, for linux/amd64. By digest only: with the
-      # tag too, Docker looks the tag up, and fails once it has moved on. --verbose gives the platform both for
-      # images with several and for single-platform ones.
+      # Whoever runs the zip downloads every image without a login, for linux/amd64 and linux/arm64. By digest
+      # only: with the tag too, Docker looks the tag up, and fails once it has moved on. --verbose gives the
+      # platform both for images with several and for single-platform ones.
       - name: Check the images
         run: |
           echo '{}' > "$RUNNER_TEMP/config.json"
@@ -110,10 +110,11 @@ jobs:
             if [[ $image =~ ^[^:@\$]+:[^:@]+@sha256:[0-9a-f]{64}$ ]] &&
               docker --config "$RUNNER_TEMP" manifest inspect --verbose "${image%%:*}@${image#*@}" |
               jq -e '[.. | objects | select(has("Descriptor")) | .Descriptor.platform | select(. != null)]
-                | any(.os == "linux" and .architecture == "amd64")' > /dev/null; then
+                | (any(.os == "linux" and .architecture == "amd64") and
+                   any(.os == "linux" and .architecture == "arm64"))' > /dev/null; then
               echo "ok      $image"
             else
-              echo "FAILED  $image: needs a version and digest, and must download for linux/amd64 without a login"
+              echo "FAILED  $image: needs a version and digest, and must download for amd64 and arm64 without a login"
               failed=1
             fi
           done

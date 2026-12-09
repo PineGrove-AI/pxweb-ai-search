@@ -1,8 +1,8 @@
 # PxWeb with AI search
 
-PxWeb 2 with an AI search next to its keyword search: ask a question in plain language ("Hvor mange kvinder bor
-i Sengeløse?") and get the tables that answer it. Everything runs in Docker, on a Windows PC or a Linux server.
-Only the language models are outside it: at OpenAI, or your own.
+PxWeb 2 with an AI search next to its keyword search: ask a question in plain language ("Hvor mange kvinder bor i
+Sengeløse?") and get the tables that answer it. Everything runs in Docker, on a Windows PC, a Mac or a Linux
+server. Only the language models are outside it: at OpenAI, or your own.
 
 This folder is the ready-made stack from [PineGrove-AI/pxweb-ai-search](https://github.com/PineGrove-AI/pxweb-ai-search).
 PxWeb 2 and PxWebApi come from PineGrove's forks for now, which add the plugin system AI search uses.
@@ -28,6 +28,7 @@ database. Setup says so if there is neither.
   (<https://docs.docker.com/desktop/setup/install/windows-install/>). Docker Desktop needs a paid subscription
   in larger organisations; Rancher Desktop (<https://rancherdesktop.io>, with the "dockerd (moby)"
   engine) is an alternative.
+- Or **macOS** with **Docker Desktop** (<https://docs.docker.com/desktop/setup/install/mac-install/>).
 - Or **Linux** with **Docker Engine 25** or newer and the **Compose plugin 2.23.1** or newer.
 - **Access to the servers the images come from**: see [Images](#images). Docker downloads a few GB the first time.
 - **An OpenAI API key**, with access to the models in `.env.example`, **or your own models** behind an
@@ -38,11 +39,11 @@ database. Setup says so if there is neither.
 Unpack the zip to a short path on the machine's own disk, such as `C:\pxweb-ai-search`. On Windows, first open the
 zip's Properties and choose **Unblock**, if it's there: Windows may block scripts from a downloaded zip.
 
-| Windows | Linux |
-|---|---|
-| Start Docker Desktop, then double-click **`setup.cmd`** | **`./setup.sh`**, as a user who may use Docker |
+| Windows | macOS | Linux |
+|---|---|---|
+| Start Docker Desktop, then double-click **`setup.cmd`** | Start Docker Desktop, then **`./setup.sh`** in Terminal | **`./setup.sh`**, as a user who may use Docker |
 
-`setup.cmd` on Windows is `./setup.sh` on Linux, also with the commands below, such as `setup.cmd reindex`.
+`setup.cmd` on Windows is `./setup.sh` on macOS and Linux, also with the commands below, such as `setup.cmd reindex`.
 
 Before the first start, put your PX files in `px\` ([Your own PX files](#your-own-px-files)), or have your CNMM
 database's address and login at hand ([A CNMM database](#a-cnmm-database)).
@@ -125,6 +126,8 @@ connection. Or set `CNMM_HOST`, `CNMM_PORT`, `CNMM_DATABASE`, `CNMM_SCHEMA`, `CN
 
 What PxWeb needs from the database:
 
+- **Its address as Docker reaches it.** For a database on the same machine, that's `host.docker.internal` with
+  Docker Desktop, otherwise the machine's name or IP address: `localhost` is the container itself.
 - **A login** that can read the CNMM tables and the data tables, and make temporary tables (PostgreSQL's
   `TEMPORARY` privilege). A read-only replica doesn't work.
 - `DatabaseName` in `DataStorage` is the data tables' schema, in the same database.
@@ -268,9 +271,9 @@ To restore it on a new machine:
 
 ## Images
 
-There are no images in this folder. Docker downloads them from public registries, without a login, for
-linux/amd64. `docker-compose.yml` names each one with its version and digest, so it is always exactly the same
-image. They are also listed in `VERSION.txt`. The machine must be able to reach:
+There are no images in this folder. Docker downloads them from public registries, without a login, for linux/amd64
+or linux/arm64 (such as Apple Silicon). `docker-compose.yml` names each one with its version and digest, so it is
+always exactly the same image. They are also listed in `VERSION.txt`. The machine must be able to reach:
 
 | For | Servers |
 |---|---|
@@ -364,7 +367,7 @@ The services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `k
 |---|---|
 | `setup` | Starts everything and sets it up. `setup reindex` restarts PxWebApi and updates search. |
 | `docker-compose.yml`, `.env.example` | What runs, and the settings `.env` starts from. |
-| `px/` | Your PX files (empty at first). |
+| `px/` | Your PX files. Only `README.txt` is there at first. |
 | `litellm/` | The models: `openai.yaml` and `gateway.yaml`. |
 | `pxweb/` | PxWeb's and its web server's settings, and Danish texts. |
 | `catalogue/` | How often each table is viewed, if you add it. |

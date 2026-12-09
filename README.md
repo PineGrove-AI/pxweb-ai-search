@@ -5,7 +5,7 @@ mange kvinder bor i Sengeløse?", and get the tables that answer it. It sits nex
 plugin for PxWebApi, and works with PX files and CNMM databases.
 
 - **To run it**, download `pxweb-ai-search-<version>.zip` from the [releases](https://github.com/PineGrove-AI/pxweb-ai-search/releases),
-  unpack it and run `setup.cmd` (Windows) or `./setup.sh` (Linux). Everything runs in Docker; the folder's
+  unpack it and run `setup.cmd` (Windows) or `./setup.sh` (macOS, Linux). Everything runs in Docker; the folder's
   [README](deploy/README.md) has the rest.
 - **To work on it**, see [dev/README.md](dev/README.md).
 
@@ -54,8 +54,10 @@ languages share a general prompt; add `search-intent.<language>.md` for another.
 
 ## What has been tested
 
-- PX files and CNMM 2.4 in PostgreSQL, with Statistics Denmark's catalogue as samples (made-up numbers), not
-  with a copy of a real database. Blue/green database swaps without restarting PxWebApi.
+- PX files and CNMM 2.4 in PostgreSQL, with samples made locally from Statistics Denmark's 2,307 tables: their
+  titles, variables and values, but made-up numbers. Not with a copy of a real database, and the samples aren't
+  in this repository: `dev/cnmm/` has six invented tables to try it with. Blue/green database swaps without
+  restarting PxWebApi.
 - With OpenAI's models and no reranker, the right table was in the top 3 for 71–78% of the 79 Danish questions,
   depending on the run. With self-hosted models and a reranker on a GPU, 92–94%.
 - Setup on macOS (Apple Silicon). Its Windows and Linux server versions run the same Docker commands, but haven't

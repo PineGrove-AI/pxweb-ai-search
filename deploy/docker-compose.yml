@@ -153,7 +153,7 @@ services:
   # --- Knowledge base --------------------------------------------------------------------------
 
   kb-postgres:
-    image: ${DOCKER_HUB:-docker.io}/pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    image: ${DOCKER_HUB:-docker.io}/pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     restart: unless-stopped
     environment:
       POSTGRES_DB: knowledge_base
@@ -193,7 +193,7 @@ services:
   # The knowledge base's API. Single-tenant: no sign-in, every request is the one demo user. It answers
   # only to the host names kb-api (search-api, setup) and localhost (kb-web in the browser).
   kb-api:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.1@sha256:c575b41a52a86890855c443b6315ab519cc253f4026933a8a864383d95740a40 # source: PineGrove-AI/knowledge-base v0.53.1
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.2@sha256:95e4343d6248aa0390679084497cee13e68655f9122b00ea84c0efeb7d81b43a # source: PineGrove-AI/knowledge-base v0.53.2
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -240,7 +240,7 @@ services:
 
   # The knowledge base's web app: browse the catalogue it has read (README.md, "Other apps").
   kb-web:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.1@sha256:7dac66b04c4fb5387f6e8f95900d2e4ce60df596b5d23ae4a62e1e59c99a1c37 # source: PineGrove-AI/knowledge-base v0.53.1
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.2@sha256:0883c7824b300f91ed087ab5ba85a5bb105884a6647147635c21e9a5f40310ef # source: PineGrove-AI/knowledge-base v0.53.2
     restart: unless-stopped
     environment:
       VITE_AUTH_MODE: single-tenant
