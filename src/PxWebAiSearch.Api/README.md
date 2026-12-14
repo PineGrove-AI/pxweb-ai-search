@@ -29,7 +29,9 @@ anything fails, search goes on with the old one. Without a call, search-api chec
 
 **Languages.** Each language PxWebApi serves gets its own catalogue, and a search reads the page's language
 only. Danish has its own prompt, tuned on 79 questions against Statistics Denmark's 2,307 tables. Other
-languages share a general prompt; add `search-intent.<language>.md` for another.
+languages share a general prompt; add `search-intent.<language>.md` for another, and optionally a
+`search-intent.<language>.fields.json` with what the model is told about each field of the intent. The intent and
+the code are the same in every language: only these files are a language's.
 
 ## Configuration
 

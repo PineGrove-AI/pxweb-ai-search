@@ -1,0 +1,6 @@
+{
+  "query": "En kort dansk frase i titelstil, som tabellen hedder.",
+  "keywords": "3-6 korte filtertermer.",
+  "breakdowns": "De opdelinger, brugeren beder om, kun fra listen: municipality (kommune), region (region), province (landsdel), local_area (lokalområde), age (alder), single_year_of_age (enkelte aldersår), sex (køn), industry (branche), sector (sektor), ancestry (herkomst), education (uddannelse), socioeconomic_status (socioøkonomisk status), country (lande), family_type (familietype), marital_status (civilstand), income (indkomst), enterprise_size (virksomhedsstørrelse). Tom liste, hvis brugeren ikke beder om nogen.",
+  "frequency": "monthly (månedlig), quarterly (kvartalsvis) eller annual (årlig), hvis spørgsmålet siger det; ellers null."
+}
