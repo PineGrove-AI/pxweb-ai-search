@@ -45,7 +45,7 @@ public sealed class SearchServiceTests
 
         var definition = new SearchIntentAgentDefinition();
         definition.Instructions["da"] = "x";
-        var agent = new SearchIntentAgent(new FixedChat("""{"query":"Befolkningen 1. januar efter køn","keywords":[]}"""), definition);
+        var agent = new SearchIntentAgent(new FixedChat("""{"query":"Befolkningen 1. januar efter køn","keywords":[],"years":[1950]}"""), definition);
         var kb = new FixedKnowledgeBase(codes.Select((c, i) => new KbPassage(Guid.Empty, "t.json",
             $"maintable: {c}\nstarttidspunkt: {(c == "OLD" ? "1901" : "2010")}\nsluttidspunkt: 2026", 1.0 - i / 100.0)).ToList());
         return await new SearchService(agent, kb, new KnowledgeBaseSettings(), settings, catalogues).SearchAsync(Question, null, default);

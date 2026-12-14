@@ -7,37 +7,18 @@ namespace PxWebAiSearch.Tests;
 public sealed class TablePeriodsTests
 {
     [TestMethod]
-    public void A_question_names_years_on_their_own()
+    [DataRow("Hvor mange mænd pr. 1. januar 1950?", 1950, true)]
+    [DataRow("Befolkningen i 1950'erne", 1950, true)]
+    [DataRow("Population in the 1950s", 1950, true)]
+    [DataRow("Ledige 2023K3", 2023, true)]
+    [DataRow("Befolkningen 2010-2020", 2020, true)]
+    [DataRow("Dieselbiler i 12026", 2026, false)]
+    [DataRow("Dieselbiler i 20260", 2026, false)]
+    [DataRow("Antal biler i 20２５", 2025, false)]
+    [DataRow("Befolkningen sidste år", 2025, false)]
+    public void A_year_counts_only_when_the_question_writes_it(string question, int year, bool appears)
     {
-        CollectionAssert.AreEqual(new[] { 1950, 2025 }, TablePeriods.YearsIn("Hvor mange mænd pr. 1. januar 1950 og 2025?"));
-        CollectionAssert.AreEqual(new[] { 2026 }, TablePeriods.YearsIn("dieselbiler i maj 2026, ikke 12026 eller 1000 kr."));
-        Assert.IsEmpty(TablePeriods.YearsIn("Hvor mange 17-årige bor i 8000 Aarhus C?"));
-    }
-
-    [TestMethod]
-    [DataRow("Hvor mange bor i 2000 Frederiksberg?", DisplayName = "a postcode and place")]
-    [DataRow("Boliger i 1850 Frederiksberg C", DisplayName = "a postcode and place, with a district letter")]
-    [DataRow("Huse over 2000 m2 i Aarhus", DisplayName = "a size")]
-    [DataRow("Biler under 1900 kr. om måneden", DisplayName = "an amount")]
-    [DataRow("Hvor mange født i 1950 bor i Odense?", DisplayName = "a birth year")]
-    [DataRow("Boliger opført i perioden 1900‑1919", DisplayName = "when what is counted was built")]
-    [DataRow("Antal biler i 20２５", DisplayName = "digits from another script")]
-    public void A_number_that_is_not_the_period_asked_about_is_not_a_year(string question)
-    {
-        Assert.IsEmpty(TablePeriods.YearsIn(question));
-    }
-
-    [TestMethod]
-    [DataRow("Befolkningen 2010-2020", new[] { 2010, 2020 })]
-    [DataRow("Ledige fra 2010 til 2020", new[] { 2010, 2020 })]
-    [DataRow("Lønindekset i 2023 Q3", new[] { 2023 })]
-    [DataRow("Ledige 2023K3", new[] { 2023 })]
-    [DataRow("BNP i 2020-priser i 2023", new[] { 2023 })]
-    [DataRow("Inflationen siden 1930", new[] { 1930 })]
-    [DataRow("Lejligheder opført i Århus i 2022", new[] { 2022 })]
-    public void A_year_is_found_in_a_year_context(string question, int[] years)
-    {
-        CollectionAssert.AreEqual(years, TablePeriods.YearsIn(question));
+        Assert.AreEqual(appears, TablePeriods.Appears(question, year));
     }
 
     [TestMethod]

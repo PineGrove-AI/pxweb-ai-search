@@ -13,12 +13,13 @@ PxWeb (browser) --GET /plugins/ai-search/search?query=..------> PxWebApi --> sea
 
 **A search:**
 
-1. **Intent.** One call to a chat model turns the question into `{ query, keywords, breakdowns, frequency }`, as
+1. **Intent.** One call to a chat model turns the question into `{ query, keywords, breakdowns, frequency, years }`, as
    JSON. The prompt is the language's ([Prompts/](Prompts/)).
 2. **Retrieval.** The query and keywords go to the knowledge base, which searches one record per table (title,
    subjects, a digest of the values) with vectors and keywords, and reranks if it has a reranker.
 3. **Tables.** The table codes are read from the results in order. Tables whose period can't cover a year the
-   question names ("i 2025") move down.
+   intent names ("i 2025") move down. The model picks the years, so this works in any language; only a year
+   written in the question counts.
 
 **Indexing.** search-api knows the tables only from PxWebApi's public API (`GET /tables` and each table's
 metadata, in every language PxWebApi serves), so it works the same with PX files and any CNMM database

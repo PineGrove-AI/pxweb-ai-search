@@ -17,9 +17,13 @@ public sealed class SearchIntentAgentTests
         GeneralInstructions = "Find the table. Write in {language}.",
         Fields =
         {
-            ["da"] = new() { ["query"] = "En dansk titel.", ["keywords"] = "Termer.", ["breakdowns"] = "Opdelinger.", ["frequency"] = "Frekvens." },
+            ["da"] = new()
+            {
+                ["query"] = "En dansk titel.", ["keywords"] = "Termer.", ["breakdowns"] = "Opdelinger.", ["frequency"] = "Frekvens.",
+                ["years"] = "Årstal.",
+            },
         },
-        GeneralFields = new() { ["query"] = "A title in {language}.", ["keywords"] = "Terms." },
+        GeneralFields = new() { ["query"] = "A title in {language}.", ["keywords"] = "Terms.", ["years"] = "Years." },
     };
 
     [TestMethod]
@@ -34,7 +38,7 @@ public sealed class SearchIntentAgentTests
         Assert.AreEqual("Find tabellen.", chat.LastMessages![0].Text);
         var schema = (chat.LastOptions?.ResponseFormat as ChatResponseFormatJson)?.Schema;
         Assert.IsNotNull(schema);
-        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "breakdowns", "frequency" },
+        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "breakdowns", "frequency", "years" },
             schema.Value.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray());
     }
 
@@ -51,6 +55,18 @@ public sealed class SearchIntentAgentTests
     }
 
     [TestMethod]
+    public async Task Only_years_written_in_the_question_are_kept()
+    {
+        // 1960 is made up, 2025 is in the question twice, "1950" a string.
+        var chat = new FakeChatClient("""{"query":"Folketal","keywords":[],"years":[2025,1960,2025,"1950",1900]}""");
+
+        var intent = await new SearchIntentAgent(chat, Definition).GetIntentAsync(
+            "Population on 1 January 1950, 1900 and 2025 (2025 too)", "en", default);
+
+        CollectionAssert.AreEqual(new[] { 2025, 1900 }, intent.Years);
+    }
+
+    [TestMethod]
     public async Task An_answer_without_breakdowns_has_none()
     {
         var chat = new FakeChatClient("""{"query":"Forbrugerprisindeks","keywords":[],"frequency":"ugentlig"}""");
@@ -59,6 +75,7 @@ public sealed class SearchIntentAgentTests
 
         Assert.IsEmpty(intent.Breakdowns!);
         Assert.IsNull(intent.Frequency);
+        Assert.IsEmpty(intent.Years!);
     }
 
     [TestMethod]
@@ -129,7 +146,7 @@ public sealed class SearchIntentAgentTests
         var schema = ((ChatResponseFormatJson)chat.LastOptions!.ResponseFormat!).Schema!.Value;
         Assert.DoesNotContain("dansk", schema.ToString());
         Assert.AreEqual("A title in Vietnamese.", schema.GetProperty("properties").GetProperty("query").GetProperty("description").GetString());
-        CollectionAssert.AreEquivalent(new[] { "query", "keywords" },
+        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "years" },
             schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray());
     }
 
@@ -141,7 +158,7 @@ public sealed class SearchIntentAgentTests
 
         StringAssert.Contains(definition.InstructionsFor("da"), "Statistikbank");
         StringAssert.Contains(definition.InstructionsFor("da-DK"), "Statistikbank");
-        StringAssert.Contains(definition.InstructionsFor("vi"), "Write both in Vietnamese");
+        StringAssert.Contains(definition.InstructionsFor("vi"), "Write `query` and `keywords` in Vietnamese");
         Assert.DoesNotContain("{language}", definition.InstructionsFor("en"));
         Assert.IsFalse(definition.Instructions.ContainsKey("general"));
         Assert.IsTrue(definition.FieldsFor("da-DK").ContainsKey("breakdowns"));

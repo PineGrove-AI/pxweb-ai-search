@@ -31,6 +31,8 @@ public sealed class SearchIntentResponse
     [Required] public List<string> Breakdowns { get; init; } = [];
     /// <summary>monthly, quarterly or annual, when the question says.</summary>
     public string? Frequency { get; init; }
+    /// <summary>The years the question asks for figures from: tables that can't cover them were moved down.</summary>
+    [Required] public List<int> Years { get; init; } = [];
 }
 
 public sealed class TableResponse
@@ -88,6 +90,7 @@ public class SearchEndpoint(SearchService search) : Endpoint<SearchRequest, Sear
                 Keywords = result.Intent.Keywords,
                 Breakdowns = (result.Intent.Breakdowns ?? []).ConvertAll(SearchIntent.NameOf),
                 Frequency = result.Intent.Frequency is { } frequency ? SearchIntent.NameOf(frequency) : null,
+                Years = result.Intent.Years ?? [],
             },
             Tables = result.Tables.ConvertAll(t => new TableResponse { Code = t.Code, Score = t.Score, Passage = t.Passage }),
         }, ct);

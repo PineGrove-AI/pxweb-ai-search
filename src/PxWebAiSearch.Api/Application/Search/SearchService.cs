@@ -8,7 +8,7 @@ public sealed record SearchResult(SearchIntent Intent, List<TableHit> Tables);
 
 /// <summary>
 /// The search pipeline: question to intent (the agent), intent to passages (the knowledge base),
-/// passages to ranked table codes, the tables that can't cover a year the question names after those that can
+/// passages to ranked table codes, the tables that can't cover a year the intent names after those that can
 /// (<see cref="TablePeriods.DemoteOutside"/>). All in one language: its catalogue is the only one searched.
 /// </summary>
 public sealed class SearchService(
@@ -30,7 +30,7 @@ public sealed class SearchService(
         // All hits, not just the first MaxTables: a table that covers the year may be found further down.
         // A table can't answer for a year it doesn't reach: "pr. 1. januar 1950" needs a series that old.
         if (settings.DemoteOutsidePeriod)
-            hits = TablePeriods.DemoteOutside(hits, TablePeriods.YearsIn(question));
+            hits = TablePeriods.DemoteOutside(hits, intent.Years ?? []);
         // The scores are the knowledge base's and no longer descend after that: callers keep this order
         // (PxWeb keeps a plugin's order, the eval harness ranks by position), so they don't re-sort by score.
         var tables = hits.Take(settings.MaxTables).ToList();

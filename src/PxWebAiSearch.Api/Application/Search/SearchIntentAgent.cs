@@ -26,12 +26,16 @@ namespace PxWebAiSearch.Api.Application.Search;
 /// agent's reading of the question. They stay because asking for them makes the query better: without them
 /// (prompt and schema otherwise the same) the expected table came first in 59% of eval questions instead of 66%.
 /// That was measured in Danish; the other languages' fields file doesn't ask for them.</para>
+/// <para><see cref="Years"/> are the years the question asks for figures from, which the search uses to move
+/// tables that can't cover them down (<see cref="TablePeriods.DemoteOutside"/>). Only those written in the question
+/// are kept.</para>
 /// </remarks>
 public sealed record SearchIntent(
     string Query,
     List<string> Keywords,
     List<Breakdown>? Breakdowns = null,
-    Frequency? Frequency = null)
+    Frequency? Frequency = null,
+    List<int>? Years = null)
 {
     /// <summary>How intents are written and read as JSON, and so the names the model answers with.</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -208,7 +212,7 @@ public sealed class SearchIntentAgent(IChatClient chat, SearchIntentAgentDefinit
                 }.ToJsonString()))!;
 
         var response = await chat.GetResponseAsync(messages, options, ct);
-        var intent = Read(response.Text);
+        var intent = Read(response.Text, question);
         if (string.IsNullOrWhiteSpace(intent.Query))
             throw new SearchIntentException("The search intent agent did not return a valid intent.");
         return intent;
@@ -217,9 +221,10 @@ public sealed class SearchIntentAgent(IChatClient chat, SearchIntentAgentDefinit
     /// <summary>
     /// The model's answer, read field by field: a code it made up (a breakdown not in the list) is dropped, not the
     /// whole answer, as not every model is held to the schema. Breakdowns and frequency aren't searched with, so they
-    /// are only kept to their codes, the breakdowns each once and in a fixed order.
+    /// are only kept to their codes, the breakdowns each once and in a fixed order. A year is only kept if it is
+    /// written in the question: one the model made up would move tables for a period nobody asked about.
     /// </summary>
-    private static SearchIntent Read(string text)
+    private static SearchIntent Read(string text, string question)
     {
         JsonObject? answer;
         try
@@ -236,7 +241,9 @@ public sealed class SearchIntentAgent(IChatClient chat, SearchIntentAgentDefinit
             Text(answer["query"]) ?? string.Empty,
             [.. Texts(answer["keywords"]).Where(k => !string.IsNullOrWhiteSpace(k))],
             [.. Texts(answer["breakdowns"]).Select(Code<Breakdown>).OfType<Breakdown>().Distinct().Order()],
-            Code<Frequency>(Text(answer["frequency"])));
+            Code<Frequency>(Text(answer["frequency"])),
+            [.. (answer["years"] as JsonArray ?? []).Select(n => n is JsonValue v && v.TryGetValue(out int year) ? year : (int?)null)
+                .OfType<int>().Where(y => TablePeriods.Appears(question, y)).Distinct()]);
     }
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
