@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using PxWebAiSearch.Api.Application.Search;
 using PxWebAiSearch.Api.Config;
 using PxWebAiSearch.Api.Infrastructure.PxWebApi;
 
@@ -146,6 +147,12 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
         table["visninger"] = viewCounts.GetValueOrDefault(id);
         table["starttidspunkt"] = first;
         table["sluttidspunkt"] = last;
+        // The same span as dates, which the knowledge base can filter on (TablePeriods.Covering).
+        var (start, end) = TablePeriods.SpanOf(first, last);
+        if (start is not null)
+            table[TablePeriods.StartField] = start;
+        if (end is not null)
+            table[TablePeriods.EndField] = end;
         if (words.TimeScales.GetValueOrDefault(Text(listed, "timeUnit") ?? string.Empty) is { } timeScale)
             table["timescale"] = timeScale;
 

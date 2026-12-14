@@ -34,31 +34,36 @@ public sealed class TablePeriodsTests
     }
 
     [TestMethod]
-    public void Each_table_has_the_period_of_its_own_record()
+    [DataRow("1901", "2026", "1901-01-01", "2026-12-31")]
+    [DataRow("2008M01", "2026M07", "2008-01-01", "2026-12-31")]
+    [DataRow("2019:2020", "2023:2024", "2019-01-01", "2024-12-31")]
+    [DataRow(null, "2023K3", null, "2023-12-31")]
+    [DataRow("Uge 1", "", null, null)]
+    public void A_tables_span_is_whole_years_as_dates(string? first, string? last, string? start, string? end)
     {
-        // Two records in one passage, the first without a period, after the end of another table's.
-        var hits = TableCodes.Extract([new KbPassage(Guid.Empty, "t.json",
-            "sluttidspunkt: 1999\nmaintable: NOPERIOD\ndescription: x\n" +
-            "maintable: AUF01\nstarttidspunkt: 2017M07\nsluttidspunkt: 2026M07\nvalues: 1850, 1900", 1)]);
-
-        CollectionAssert.AreEqual(new[] { "NOPERIOD", "AUF01" }, hits.ConvertAll(h => h.Code));
-        Assert.IsNull(hits[0].FirstYear);
-        Assert.IsNull(hits[0].LastYear);
-        Assert.AreEqual(2017, hits[1].FirstYear);
-        Assert.AreEqual(2026, hits[1].LastYear);
+        Assert.AreEqual((start, end), TablePeriods.SpanOf(first, last));
     }
 
     [TestMethod]
-    public void Tables_that_do_not_reach_the_year_go_after_those_that_do()
+    public void Covering_years_is_starting_by_the_first_and_ending_no_earlier_than_the_last()
     {
-        List<TableHit> hits = [Hit("NEW", 2010, 2026), Hit("MID", 1980, 2026), Hit("UNKNOWN"), Hit("OLD", 1901, 2026)];
-
-        CollectionAssert.AreEqual(new[] { "UNKNOWN", "OLD", "NEW", "MID" },
-            TablePeriods.DemoteOutside(hits, [1950, 2025]).Select(h => h.Code).ToArray());
-        // No year, or one no table reaches: nothing moves.
-        Assert.AreSame(hits, TablePeriods.DemoteOutside(hits, []));
-        Assert.AreSame(hits, TablePeriods.DemoteOutside(hits, [1850]));
+        CollectionAssert.AreEqual(new KbSearchFilter[]
+        {
+            new("period_start", Max: "1950-12-31"),
+            new("period_end", Min: "2025-01-01"),
+        }, TablePeriods.Covering([2025, 1950]));
     }
 
-    private static TableHit Hit(string code, int? first = null, int? last = null) => new(code, 1, $"maintable: {code}", first, last);
+    [TestMethod]
+    public void The_covering_tables_go_first_and_the_rest_keep_their_order()
+    {
+        List<TableHit> hits = [Hit("NEW"), Hit("MID"), Hit("OLD"), Hit("UNKNOWN")];
+
+        CollectionAssert.AreEqual(new[] { "OLD", "BEYOND", "NEW", "MID", "UNKNOWN" },
+            TablePeriods.CoveringFirst([Hit("OLD"), Hit("BEYOND")], hits).Select(h => h.Code).ToArray());
+        // None covers the years (a typo, the future): nothing moves.
+        Assert.AreSame(hits, TablePeriods.CoveringFirst([], hits));
+    }
+
+    private static TableHit Hit(string code) => new(code, 1, $"maintable: {code}");
 }
