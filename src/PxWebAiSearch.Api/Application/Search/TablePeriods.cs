@@ -63,14 +63,19 @@ public static partial class TablePeriods
     ];
 
     /// <summary>
-    /// The tables of the filtered search (<paramref name="covering"/>) first, then the rest of <paramref name="hits"/>
-    /// in the search's order. With no covering table (a year no table reaches: a typo, the future) nothing moves.
+    /// <paramref name="hits"/> with the tables that cover the years first: those the search found, in its order, then
+    /// those only the filtered search (<paramref name="covering"/>) found, then the rest in the search's order. The
+    /// search's order comes first because it ranks every table: the filtered one ranks only the covering ones, so a
+    /// table that is only loosely about the question but goes back far enough would come before a closer match.
+    /// With no covering table (a year no table reaches: a typo, the future) nothing moves.
     /// </summary>
     public static List<TableHit> CoveringFirst(List<TableHit> covering, List<TableHit> hits)
     {
         if (covering.Count == 0)
             return hits;
-        var first = covering.Select(h => h.Code).ToHashSet(StringComparer.Ordinal);
-        return [.. covering, .. hits.Where(h => !first.Contains(h.Code))];
+        var covers = covering.Select(h => h.Code).ToHashSet(StringComparer.Ordinal);
+        var found = hits.Select(h => h.Code).ToHashSet(StringComparer.Ordinal);
+        return [.. hits.Where(h => covers.Contains(h.Code)), .. covering.Where(h => !found.Contains(h.Code)),
+            .. hits.Where(h => !covers.Contains(h.Code))];
     }
 }

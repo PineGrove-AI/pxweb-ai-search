@@ -18,8 +18,8 @@ PxWeb (browser) --GET /plugins/ai-search/search?query=..------> PxWebApi --> sea
 2. **Retrieval.** The query and keywords go to the knowledge base, which searches one record per table (title,
    subjects, a digest of the values) with vectors and keywords, and reranks if it has a reranker.
 3. **Tables.** The table codes are read from the results in order. When the intent names years ("i 2025"), the
-   same search runs at the same time with the knowledge base filtering by each table's period, and the tables
-   it finds, which cover those years, go first. The model picks the years, so this works in any language; only a
+   same search runs at the same time with the knowledge base filtering by each table's period. The tables that
+   cover those years go first: those the search found, in its order, then those only the filtered search found. The model picks the years, so this works in any language; only a
    year written in the question counts.
 
 **Indexing.** search-api knows the tables only from PxWebApi's public API (`GET /tables` and each table's

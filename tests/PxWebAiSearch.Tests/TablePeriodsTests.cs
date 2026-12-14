@@ -55,12 +55,13 @@ public sealed class TablePeriodsTests
     }
 
     [TestMethod]
-    public void The_covering_tables_go_first_and_the_rest_keep_their_order()
+    public void The_covering_tables_go_first_in_the_searchs_order_then_those_only_the_filter_found()
     {
-        List<TableHit> hits = [Hit("NEW"), Hit("MID"), Hit("OLD"), Hit("UNKNOWN")];
+        List<TableHit> hits = [Hit("NEW"), Hit("MID"), Hit("OLD"), Hit("UNKNOWN"), Hit("FAR")];
 
-        CollectionAssert.AreEqual(new[] { "OLD", "BEYOND", "NEW", "MID", "UNKNOWN" },
-            TablePeriods.CoveringFirst([Hit("OLD"), Hit("BEYOND")], hits).Select(h => h.Code).ToArray());
+        // The filtered search ranks BEYOND, only loosely about the question, above OLD: OLD is a closer match.
+        CollectionAssert.AreEqual(new[] { "MID", "OLD", "BEYOND", "NEW", "UNKNOWN", "FAR" },
+            TablePeriods.CoveringFirst([Hit("BEYOND"), Hit("OLD"), Hit("MID")], hits).Select(h => h.Code).ToArray());
         // None covers the years (a typo, the future): nothing moves.
         Assert.AreSame(hits, TablePeriods.CoveringFirst([], hits));
     }
