@@ -60,11 +60,16 @@ the code are the same in every language: only these files are a language's.
 **Files:**
 
 - `/App/State`: which of the knowledge base's catalogues is searched. Keep it on a volume.
-- `/App/Catalogue/table-metadata.json`, optional: what PxWebApi doesn't have, by table id, `views` (which search
-  favours) and `semantic_description` by language, such as
-  `{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "...", "en": "..." } } }`. Read again for every
-  build, but a change to it doesn't start one: call `/api/reindex`. A file that isn't valid JSON fails the build,
-  and the catalogue being searched stays. Descriptions over 1000 characters are cut.
+- `/App/Catalogue/table-metadata.json`, optional, from `catalogue/` next to [compose.yml](../../compose.yml): what
+  PxWebApi doesn't have, by table id, `views` (which search favours) and `semantic_description` by language, such as
+  `{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "...", "en": "..." } } }`. Any table may have
+  either or neither; other fields are ignored. A regional language (`en-GB`) gets its language's description.
+  Read again for every build, but a change to it doesn't start one: call `/api/reindex`. A file that isn't valid
+  JSON fails the build, and the catalogue being searched stays. Descriptions over 1000 characters are cut. It
+  replaces `table-views.csv`, which is no longer read.
+
+A table's record also has PxWebApi's own `description` (a PX file's `DESCRIPTION`, CNMM's
+`MenuSelection.Description`), unless it is only the title again, which the record has as `label`.
 
 ## Running the plugin
 
