@@ -10,11 +10,38 @@ AI search is a plugin for PxWebApi. This repository is that plugin, and a demo s
 
 ## Moving parts
 
+```mermaid
+flowchart LR
+    user(["People in a browser"])
+    data[("PX files or<br/>a CNMM database")]
+    models(["Chat and embedding models<br/>OpenAI, or your own"])
+
+    subgraph pxweb ["PxWeb: from the forks, for now"]
+        web["<b>PxWeb 2</b><br/>search mode toggle"]
+        api["<b>PxWebApi</b><br/>lists and forwards plugins"]
+    end
+
+    subgraph plugin ["AI search plugin: compose.yml"]
+        search["<b>search-api</b><br/>question to table codes"]
+        llm["<b>LiteLLM</b><br/>model router"]
+        kb[("<b>Knowledge base</b><br/>one record per table")]
+    end
+
+    user --> web
+    web -- "keyword and AI search" --> api
+    api -- "reads" --> data
+    api -- "/plugins/ai-search/" --> search
+    search -. "reads the tables" .-> api
+    search -- "search intent" --> llm
+    search -- "retrieval" --> kb
+    kb -- "embeddings" --> llm
+    llm --> models
+
+    style pxweb stroke-dasharray: 5 5
 ```
-PxWeb 2 (browser) --> PxWebApi --/plugins/ai-search/--> search-api --> LiteLLM --> chat and embedding models
-                         ^                                  |   |
-                         +------ reads the tables ----------+   +--> knowledge base (retrieval)
-```
+
+The dashed box is temporary: once upstream PxWebApi and PxWeb 2 have the plugin system, the plugin runs next to
+theirs.
 
 | Part | What it does | Where |
 |---|---|---|
