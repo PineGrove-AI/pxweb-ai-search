@@ -139,7 +139,7 @@ services:
   # The knowledge base's API. Single-tenant: no sign-in, every request is the one demo user. It answers
   # only to the host names kb-api (search-api, setup) and localhost (kb-web in the browser).
   kb-api:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.2@sha256:95e4343d6248aa0390679084497cee13e68655f9122b00ea84c0efeb7d81b43a # source: PineGrove-AI/knowledge-base v0.53.2
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.5@sha256:19b480ada1d774751e11a53395f2ef5920a2c93212fbf6be9836fefd5f6046a7 # source: PineGrove-AI/knowledge-base v0.53.5
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -187,7 +187,7 @@ services:
   # The knowledge base's web app: browse the catalogue it has read (no port of its own: see the demo stack's
   # README, "Other apps").
   kb-web:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.2@sha256:0883c7824b300f91ed087ab5ba85a5bb105884a6647147635c21e9a5f40310ef # source: PineGrove-AI/knowledge-base v0.53.2
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.5@sha256:f7e92736d125e79892538ae4047c2bf052b3ea2849729dbf6baab3368fc60455 # source: PineGrove-AI/knowledge-base v0.53.5
     restart: unless-stopped
     environment:
       VITE_AUTH_MODE: single-tenant

@@ -1,6 +1,7 @@
 using PxWebAiSearch.Api.Application.Catalogue;
 using PxWebAiSearch.Api.Config;
 using PxWebAiSearch.Api.Infrastructure.KnowledgeBase;
+using Refit;
 
 namespace PxWebAiSearch.Api.Application.Search;
 
@@ -8,12 +9,12 @@ public sealed record SearchResult(SearchIntent Intent, List<TableHit> Tables);
 
 /// <summary>
 /// The search pipeline: question to intent (the agent), intent to passages (the knowledge base),
-/// passages to ranked table codes, the tables that can't cover a year the intent names after those that can
-/// (<see cref="TablePeriods.DemoteOutside"/>). All in one language: its catalogue is the only one searched.
+/// passages to ranked table codes, with the tables whose period covers the years the intent names first
+/// (<see cref="TablePeriods"/>). All in one language: its catalogue is the only one searched.
 /// </summary>
 public sealed class SearchService(
     SearchIntentAgent agent, IKnowledgeBaseApi knowledgeBase, KnowledgeBaseSettings kb, SearchSettings settings,
-    LiveCatalogues catalogues)
+    LiveCatalogues catalogues, ILogger<SearchService> logger)
 {
     /// <param name="language">PxWebApi's default language if not given.</param>
     /// <exception cref="NoCatalogueException">The language has no catalogue.</exception>
@@ -25,16 +26,36 @@ public sealed class SearchService(
         // Looked up again: the catalogue may have been switched during the model call, and the one it
         // replaced is the next to be overwritten.
         var (_, live) = catalogues.Get(language);
-        var response = await knowledgeBase.SearchAsync(BuildRequest(intent, kb, settings, live.FileId), ct);
-        var hits = TableCodes.Extract(response.Results);
-        // All hits, not just the first MaxTables: a table that covers the year may be found further down.
-        // A table can't answer for a year it doesn't reach: "pr. 1. januar 1950" needs a series that old.
-        if (settings.DemoteOutsidePeriod)
-            hits = TablePeriods.DemoteOutside(hits, intent.Years ?? []);
+        var request = BuildRequest(intent, kb, settings, live.FileId);
+        // A table can't answer for a year it doesn't reach: "pr. 1. januar 1950" needs a series that old. The same
+        // search again, only over the tables that cover the years, at the same time: those go first.
+        var covering = settings.DemoteOutsidePeriod && intent.Years is { Count: > 0 } years
+            ? CoveringAsync(request with { Filters = TablePeriods.Covering(years) }, ct)
+            : Task.FromResult<List<TableHit>>([]);
+        var hits = TableCodes.Extract((await knowledgeBase.SearchAsync(request, ct)).Results);
+        hits = TablePeriods.CoveringFirst(await covering, hits);
         // The scores are the knowledge base's and no longer descend after that: callers keep this order
         // (PxWeb keeps a plugin's order, the eval harness ranks by position), so they don't re-sort by score.
         var tables = hits.Take(settings.MaxTables).ToList();
         return new SearchResult(intent, tables);
+    }
+
+    /// <summary>
+    /// The tables a filtered search finds, or none if it fails: the search without the filter still answers. A 400
+    /// is a catalogue indexed before its records had periods, until the next indexing run.
+    /// </summary>
+    private async Task<List<TableHit>> CoveringAsync(KbSearchRequest request, CancellationToken ct)
+    {
+        try
+        {
+            return TableCodes.Extract((await knowledgeBase.SearchAsync(request, ct)).Results);
+        }
+        catch (ApiException e)
+        {
+            logger.LogWarning("The search for tables covering the years failed ({Status}), so they aren't put first: {Error}",
+                (int)e.StatusCode, e.Content);
+            return [];
+        }
     }
 
     internal static KbSearchRequest BuildRequest(SearchIntent intent, KnowledgeBaseSettings kb, SearchSettings settings, Guid catalogue)

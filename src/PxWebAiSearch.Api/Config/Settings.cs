@@ -108,8 +108,8 @@ public sealed class SearchSettings
     public double KeywordBoost { get; set; } = 0.3;
     /// <summary>Table codes to return to PxWeb.</summary>
     public int MaxTables { get; set; } = 10;
-    /// <summary>Move tables whose period doesn't reach a year the intent names after the ones that do.
-    /// Measured with years found by Danish word lists: about +4 points of pass@3 (89% to 93%).</summary>
+    /// <summary>Put the tables whose period covers the years the intent names first, found by a second search that
+    /// the knowledge base filters by the catalogue's period fields. Off: the search's own order.</summary>
     public bool DemoteOutsidePeriod { get; set; } = true;
 }
 
