@@ -25,7 +25,7 @@ Without an OpenAI key, use a [stand-in](#stand-ins-for-the-models). After changi
 | search-api, with Swagger UI | <http://localhost:5300/swagger> |
 | PxWebApi | <http://localhost:8081/api/v2> |
 | The knowledge base's app | <http://localhost:3004> |
-| LiteLLM, the knowledge base's API | `localhost:4000`, `localhost:5259` |
+| The knowledge base's API | `localhost:5259` |
 
 If a port is taken, change it in a git-ignored `demo-stack/docker-compose.override.yml` and add
 `:docker-compose.override.yml` to `COMPOSE_FILE` in `.env` (with `COMPOSE_FILE` set, Docker doesn't read it by
@@ -36,10 +36,10 @@ itself). The same file can swap in other images.
 **search-api on the host**, against the same stack (PxWeb keeps using the one in Docker):
 
 ```bash
-KB_API_KEY=<from demo-stack/.env> KB_FOLDER_ID=<from demo-stack/.env> dotnet run --project src/PxWebAiSearch.Api -- --urls http://localhost:5301
+KB_API_KEY=<from demo-stack/.env> KB_FOLDER_ID=<from demo-stack/.env> MODELS_API_KEY=<your OpenAI key> dotnet run --project src/PxWebAiSearch.Api -- --urls http://localhost:5301
 ```
 
-The other keys are in `appsettings.Development.json`.
+The other settings are in `appsettings.Development.json`, with OpenAI's models.
 
 ## Tests
 
@@ -55,12 +55,12 @@ They answer like the real APIs and log what reached them. Their vectors are hash
 indexing and searching work.
 
 - **OpenAI** (`compose.mock-openai.yml`): add `:dev/compose.mock-openai.yml` to `COMPOSE_FILE` and uncomment
-  `OPENAI_BASE_URL` and `OPENAI_API_KEY` at the end of `.env`.
+  its `MODELS_*` lines at the end of `.env`.
 - **Rate limits** with that stand-in: `MOCK_RATE_LIMIT_WINDOW=40` refuses embeddings after the first three for
   40 s, `MOCK_RATE_LIMIT_EVERY=3` refuses every third, `MOCK_NO_RETRY_AFTER=1` leaves out `Retry-After`.
   `docker compose run --rm setup reindex --fresh` should still complete.
-- **Your own models** (`compose.mock-gateway.yml`): a LiteLLM gateway in front of the stand-in acting as vLLM. The
-  file says what to set.
+- **Your own models** (`compose.mock-vllm.yml`): the stand-in acting as vLLM, with Qwen, bge-m3 and a reranker. Add
+  it to `COMPOSE_FILE` and uncomment its `MODELS_*` lines at the end of `.env`.
 
 ## A CNMM database to test with
 

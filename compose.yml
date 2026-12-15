@@ -2,12 +2,15 @@
 # stack, its volumes are named after the demo stack instead.
 name: pxweb-ai-search-plugin
 
-# AI search for PxWeb: search-api, the plugin PxWebApi forwards AI searches to, with the model router and the
-# knowledge base it needs (src/PxWebAiSearch.Api/README.md). PxWebApi isn't here: PXWEBAPI_URL names it.
+# AI search for PxWeb: search-api, the plugin PxWebApi forwards AI searches to, with the knowledge base it
+# needs (src/PxWebAiSearch.Api/README.md). PxWebApi isn't here: PXWEBAPI_URL names it. The models are
+# OpenAI's, or your own behind an OpenAI-compatible API: MODELS_* in .env.
 #
-#   PxWebApi --/plugins/ai-search/--> search-api --> litellm --> OpenAI or your own models
-#      ^                                 |    |
-#      +------- reads the tables --------+    +--> kb-api --> kb-postgres, kb-seaweedfs
+#   PxWebApi --/plugins/ai-search/--> search-api --> OpenAI or your own models
+#      ^                                 |    |              ^
+#      +------- reads the tables --------+    +--> kb-api ---+
+#                                                    |
+#                                                    +--> kb-postgres, kb-seaweedfs
 #
 # Settings and secrets are in .env, from .env.example. The demo stack (demo-stack/docker-compose.yml)
 # includes this file, with its own .env. Only search-api's port is published, on SEARCH_API_BIND: the
@@ -22,10 +25,13 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      MODELS_BASE_URL: "http://litellm:4000"
-      MODELS_API_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
-      # Not sent by search-api: OpenAI refuses it. litellm/gateway.yaml adds it for Qwen.
-      SearchIntentAgent__EnableThinking: ""
+      # The models' address without /v1, such as https://api.openai.com.
+      MODELS_BASE_URL: ${MODELS_BASE_URL:?MODELS_BASE_URL is required}
+      MODELS_API_KEY: ${MODELS_API_KEY:?MODELS_API_KEY is required}
+      SearchIntentAgent__Model: ${MODELS_CHAT:?MODELS_CHAT is required}
+      # false for models that think before they answer unless told not to (Qwen). Empty: not sent, as
+      # OpenAI refuses it.
+      SearchIntentAgent__EnableThinking: ${MODELS_CHAT_THINKING:-}
       KB_URL: "http://kb-api:5259"
       # Both made by setup in the knowledge base on the first start.
       KB_API_KEY: ${KB_API_KEY:-}
@@ -38,7 +44,7 @@ services:
       PXWEBAPI_ADMIN_KEY: ${PXWEBAPI_ADMIN_KEY:-}
       REINDEX_KEY: ${REINDEX_KEY:?REINDEX_KEY is required}
       # The model's name in test results (GET /health).
-      MODEL_LABEL: ${MODEL_LABEL:-${MODELS:-openai}}
+      MODEL_LABEL: ${MODEL_LABEL:-${MODELS_CHAT:-}}
       # true: search and health through PxWeb's address too, for the search eval harness (in the demo stack).
       SEARCH_TEST_ROUTES: ${SEARCH_TEST_ROUTES:-false}
       Indexing__CheckEveryMinutes: ${INDEX_CHECK_EVERY_MINUTES:-5}
@@ -60,41 +66,8 @@ services:
       retries: 10
       start_period: 10s
     depends_on:
-      litellm:
-        condition: service_healthy
       kb-api:
         condition: service_healthy
-
-  # The router every model call goes through. MODELS picks its configuration: openai, or gateway (your
-  # own models, behind an OpenAI-compatible gateway).
-  litellm:
-    image: ${GHCR:-ghcr.io}/berriai/litellm:v1.98.0@sha256:20b5044b619055374061a6d5b7b08754cad75aeabbf82ddf4f69cc0cf80ddaf4
-    restart: unless-stopped
-    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
-    volumes:
-      - ./litellm/${MODELS:-openai}.yaml:/etc/litellm/config.yaml:ro
-    environment:
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
-      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
-      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-large}
-      GATEWAY_URL: ${GATEWAY_URL:-}
-      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
-      GATEWAY_CHAT_MODEL: ${GATEWAY_CHAT_MODEL:-chat}
-      GATEWAY_EMBEDDING_MODEL: ${GATEWAY_EMBEDDING_MODEL:-embedding}
-      GATEWAY_RERANK_MODEL: ${GATEWAY_RERANK_MODEL:-rerank}
-    # Behind a web proxy, or one that inspects TLS: demo-stack/README.md, "Behind a web proxy".
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          'python -c "import urllib.request; urllib.request.urlopen(''http://localhost:4000/health/liveliness'')"',
-        ]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
 
   # --- Knowledge base --------------------------------------------------------------------------
 
@@ -139,7 +112,7 @@ services:
   # The knowledge base's API. Single-tenant: no sign-in, every request is the one demo user. It answers
   # only to the host names kb-api (search-api, setup) and localhost (kb-web in the browser).
   kb-api:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.2@sha256:95e4343d6248aa0390679084497cee13e68655f9122b00ea84c0efeb7d81b43a # source: PineGrove-AI/knowledge-base v0.53.2
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base:v0.53.6@sha256:617ae80550b813fc2cd4e106aa1ec21566af475fe9c98697f1a22aa1f5e7d33a # source: PineGrove-AI/knowledge-base v0.53.6
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -155,17 +128,18 @@ services:
       KB_STORAGE_ACCESS_KEY: ${KB_STORAGE_ACCESS_KEY:?KB_STORAGE_ACCESS_KEY is required}
       KB_STORAGE_SECRET_KEY: ${KB_STORAGE_SECRET_KEY:?KB_STORAGE_SECRET_KEY is required}
       KB_STORAGE_BUCKET: knowledge-base
-      # Embeddings through the router, by its route name (litellm/openai.yaml).
-      MODELS_BASE_URL: "http://litellm:4000"
-      MODELS_API_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
-      MODELS_EMBEDDING: embedding
+      MODELS_BASE_URL: ${MODELS_BASE_URL:?MODELS_BASE_URL is required}
+      MODELS_API_KEY: ${MODELS_API_KEY:?MODELS_API_KEY is required}
+      MODELS_EMBEDDING: ${MODELS_EMBEDDING:?MODELS_EMBEDDING is required}
+      # 1024 for a model that gives as many numbers as it is asked for (OpenAI's text-embedding-3). Empty
+      # for one that always gives 1,024 (bge-m3), as vLLM refuses the request otherwise.
+      MODELS_EMBEDDING_DIMENSIONS: ${MODELS_EMBEDDING_DIMENSIONS:-}
       # Embedding batches (256 tables each) in flight at once: 2, not 8. Eight is ~420,000 tokens in one
-      # burst, which an OpenAI account's tokens-per-minute limit refuses; the router retries what is
-      # refused (litellm/openai.yaml), and two at a time takes about as long against OpenAI.
+      # burst, which an OpenAI account's tokens-per-minute limit refuses; the knowledge base retries what
+      # is refused, and two at a time takes about as long against OpenAI.
       Ingestion__EmbedConcurrentBatches: "2"
-      # The knowledge base always asks for a reranker. With OpenAI's models the router has none and refuses
-      # at once, and the knowledge base keeps its own retrieval order (with a warning in its log per search).
-      MODELS_RERANK: reranker
+      # The reranker's name, or none (OpenAI has none): the knowledge base then keeps its own order.
+      MODELS_RERANK: ${MODELS_RERANK:-none}
       # No document conversion: PDF and Office uploads are refused; the JSON table catalogue doesn't need it.
       DOCLING_BASE_URL: ""
       PINEGROVE_API_URL: ""
@@ -181,13 +155,11 @@ services:
         condition: service_healthy
       kb-seaweedfs:
         condition: service_healthy
-      litellm:
-        condition: service_healthy
 
   # The knowledge base's web app: browse the catalogue it has read (no port of its own: see the demo stack's
   # README, "Other apps").
   kb-web:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.2@sha256:0883c7824b300f91ed087ab5ba85a5bb105884a6647147635c21e9a5f40310ef # source: PineGrove-AI/knowledge-base v0.53.2
+    image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.6@sha256:263b0d880e16cc176331538785b8d8ad79fb623080d0dc4d3130c07290d0eb10 # source: PineGrove-AI/knowledge-base v0.53.6
     restart: unless-stopped
     environment:
       VITE_AUTH_MODE: single-tenant
@@ -200,10 +172,9 @@ services:
   # --- First start -----------------------------------------------------------------------------
 
   # Not a service: run it (docker compose run --rm setup ...) to make the knowledge base's folder and API
-  # key, index the tables and try a search. setup/setup.py, on the router's image. The demo stack's setup
-  # scripts run it for you.
+  # key, index the tables and try a search: setup/setup.py. The demo stack's setup scripts run it for you.
   setup:
-    image: ${GHCR:-ghcr.io}/berriai/litellm:v1.98.0@sha256:20b5044b619055374061a6d5b7b08754cad75aeabbf82ddf4f69cc0cf80ddaf4
+    image: ${DOCKER_HUB:-docker.io}/library/python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
     profiles: ["setup"]
     entrypoint: ["python", "-u", "/setup/setup.py"]
     environment:

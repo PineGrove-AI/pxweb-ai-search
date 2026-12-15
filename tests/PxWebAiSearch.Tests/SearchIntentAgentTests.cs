@@ -107,7 +107,7 @@ public sealed class SearchIntentAgentTests
     [TestMethod]
     public void An_empty_thinking_setting_in_the_environment_is_unset()
     {
-        // compose.yml turns the switch off for OpenAI with SearchIntentAgent__EnableThinking="".
+        // compose.yml leaves the switch out for OpenAI with SearchIntentAgent__EnableThinking="" (MODELS_CHAT_THINKING).
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["SearchIntentAgent:EnableThinking"] = "false" })
             .AddInMemoryCollection(new Dictionary<string, string?> { ["SearchIntentAgent:EnableThinking"] = "" })

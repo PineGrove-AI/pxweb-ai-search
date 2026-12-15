@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Safe to run again at any time: it only does what is not done yet.
-    1. Makes .env from .env.example: asks for the OpenAI API key and makes the secrets.
+    1. Makes .env from .env.example: asks where the tables are and which models to use, and makes the secrets.
     2. Downloads the images that aren't there yet.
     3. Starts the stack and waits until it is healthy.
     4. Makes the knowledge base's folder and API key for the AI search (first start only).
@@ -164,7 +164,8 @@ function Test-Cnmm([string]$DbHost, [string]$Port, [string]$Database, [string]$S
     return $true
 }
 
-# Whether the API takes the key, called from Docker as LiteLLM will. With -Strict, the models must be in its list.
+# Whether the API at the address (without /v1) takes the key, called from Docker as AI search will. With -Strict,
+# the models must be in its list.
 function Test-Models([string]$Url, [string]$Key, [string]$Models, [switch]$Strict) {
     $env:CHECK_URL = $Url; $env:CHECK_KEY = $Key; $env:CHECK_MODELS = $Models
     $env:CHECK_STRICT = $(if ($Strict) { '1' } else { '' })
@@ -212,39 +213,61 @@ function Read-DataSettings {
     Set-EnvQuoted 'CNMM_PASSWORD' $password
 }
 
+$OpenAiUrl = 'https://api.openai.com'
+
 function Read-ModelSettings {
     $choice = '1'
-    if ((Get-EnvValue 'MODELS') -eq 'gateway') { $choice = '2' }
+    if ((Get-EnvValue 'MODELS_BASE_URL') -ne $OpenAiUrl) { $choice = '2' }
     Write-Host ''
     Write-Host 'Which language models?'
     Write-Host '  1  OpenAI'
-    Write-Host '  2  Your own, behind an OpenAI-compatible gateway'
+    Write-Host '  2  Your own, behind an OpenAI-compatible API'
     if ((Read-Answer 'Choose' $choice) -ne '2') {
+        # The models .env names, if they are OpenAI's.
+        $chat = 'gpt-4.1-mini'; $embedding = 'text-embedding-3-large'
+        if ($choice -ne '2') { $chat = Get-EnvValue 'MODELS_CHAT'; $embedding = Get-EnvValue 'MODELS_EMBEDDING' }
         while ($true) {
             $key = Read-Secret 'OpenAI API key (sk-...)'
             if (-not $key) { Stop-Setup 'No OpenAI API key given.' }
             Write-Host 'Checking the key ...'
-            $models = "$(Get-EnvValue 'OPENAI_CHAT_MODEL') $(Get-EnvValue 'OPENAI_EMBEDDING_MODEL')"
-            if (Test-Models (Get-EnvValue 'OPENAI_BASE_URL') $key $models -Strict) { break }
+            if (Test-Models $OpenAiUrl $key "$chat $embedding" -Strict) { break }
             if ((Read-Answer 'Try again? (y/n)' 'y') -ne 'y') { Stop-Setup 'Run setup again with a key that works.' }
         }
-        Set-EnvValue 'MODELS' 'openai'
-        Set-EnvQuoted 'OPENAI_API_KEY' $key
+        Set-EnvValue 'MODELS_BASE_URL' $OpenAiUrl
+        Set-EnvQuoted 'MODELS_API_KEY' $key
+        Set-EnvQuoted 'MODELS_CHAT' $chat
+        Set-EnvValue 'MODELS_CHAT_THINKING' ''
+        Set-EnvQuoted 'MODELS_EMBEDDING' $embedding
+        Set-EnvValue 'MODELS_EMBEDDING_DIMENSIONS' '1024'
+        Set-EnvValue 'MODELS_RERANK' 'none'
         return
     }
-    $url = Get-EnvValue 'GATEWAY_URL'
-    while ($true) {
-        $url = Read-Answer 'Gateway address, ending in /v1' $url
-        if (-not $url) { Stop-Setup 'No gateway address given.' }
-        $key = Read-Secret 'Its API key'
-        Write-Host 'Checking the gateway ...'
-        $models = "$(Get-EnvValue 'GATEWAY_CHAT_MODEL') $(Get-EnvValue 'GATEWAY_EMBEDDING_MODEL') $(Get-EnvValue 'GATEWAY_RERANK_MODEL')"
-        if (Test-Models $url $key $models) { break }
-        if ((Read-Answer 'Try again? (y/n)' 'y') -ne 'y') { Stop-Setup 'Run setup again when the gateway answers.' }
+    $url = ''; $chat = 'chat'; $embedding = 'embedding'; $rerank = 'rerank'
+    if ($choice -eq '2') {
+        $url = Get-EnvValue 'MODELS_BASE_URL'; $chat = Get-EnvValue 'MODELS_CHAT'
+        $embedding = Get-EnvValue 'MODELS_EMBEDDING'; $rerank = Get-EnvValue 'MODELS_RERANK'
     }
-    Set-EnvValue 'MODELS' 'gateway'
-    Set-EnvQuoted 'GATEWAY_URL' $url
-    Set-EnvQuoted 'GATEWAY_API_KEY' $key
+    while ($true) {
+        $url = (Read-Answer 'Its address, without /v1 (not localhost)' $url).TrimEnd('/')
+        if ($url.EndsWith('/v1')) { $url = $url.Substring(0, $url.Length - 3) }
+        if (-not $url) { Stop-Setup 'No address given.' }
+        $key = Read-Secret 'Its API key'
+        $chat = Read-Answer 'Its chat model' $chat
+        $embedding = Read-Answer 'Its embedding model, which gives 1,024 numbers' $embedding
+        $rerank = Read-Answer 'Its reranker (none if it has none)' $rerank
+        Write-Host 'Checking the API ...'
+        $models = "$chat $embedding"
+        if ($rerank -ne 'none') { $models = "$models $rerank" }
+        if (Test-Models $url $key $models) { break }
+        if ((Read-Answer 'Try again? (y/n)' 'y') -ne 'y') { Stop-Setup 'Run setup again when the API answers.' }
+    }
+    Set-EnvQuoted 'MODELS_BASE_URL' $url
+    Set-EnvQuoted 'MODELS_API_KEY' $key
+    Set-EnvQuoted 'MODELS_CHAT' $chat
+    Set-EnvValue 'MODELS_CHAT_THINKING' 'false'
+    Set-EnvQuoted 'MODELS_EMBEDDING' $embedding
+    Set-EnvValue 'MODELS_EMBEDDING_DIMENSIONS' ''
+    Set-EnvQuoted 'MODELS_RERANK' $rerank
 }
 
 # What runs, and what to do next. Returns to go on with setup; the other choices end here.
@@ -259,10 +282,10 @@ function Show-Menu {
     } else {
         Write-Host 'Data: the PX files in px\'
     }
-    if ((Get-EnvValue 'MODELS') -eq 'gateway') {
-        Write-Host "Models: your gateway at $(Get-EnvValue 'GATEWAY_URL')"
+    if ((Get-EnvValue 'MODELS_BASE_URL') -eq $OpenAiUrl) {
+        Write-Host "Models: OpenAI ($(Get-EnvValue 'MODELS_CHAT'), $(Get-EnvValue 'MODELS_EMBEDDING'))"
     } else {
-        Write-Host "Models: OpenAI ($(Get-EnvValue 'OPENAI_CHAT_MODEL'), $(Get-EnvValue 'OPENAI_EMBEDDING_MODEL'))"
+        Write-Host "Models: $(Get-EnvValue 'MODELS_CHAT') and $(Get-EnvValue 'MODELS_EMBEDDING') at $(Get-EnvValue 'MODELS_BASE_URL')"
     }
     if ($running) { & docker compose run --rm --no-deps -T --interactive=false setup status 2>$null }
     Write-Host ''
@@ -311,8 +334,6 @@ if ($firstRun) {
 foreach ($name in 'KB_DB_PASSWORD', 'KB_STORAGE_ACCESS_KEY', 'KB_STORAGE_SECRET_KEY', 'PXWEBAPI_ADMIN_KEY', 'REINDEX_KEY') {
     if (-not (Get-EnvValue $name)) { Set-EnvValue $name (New-Secret) }
 }
-# LiteLLM wants its key to start with sk-.
-if (-not (Get-EnvValue 'LITELLM_MASTER_KEY')) { Set-EnvValue 'LITELLM_MASTER_KEY' ('sk-' + (New-Secret)) }
 # In a window: the questions on the first start, the menu after that.
 if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
     if ($firstRun) {
@@ -323,11 +344,8 @@ if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
     }
 }
 
-$models = Get-EnvValue 'MODELS'
-if (-not $models) { $models = 'openai' }
-if ($models -ne 'openai' -and $models -ne 'gateway') { Stop-Setup 'MODELS in .env must be openai or gateway.' }
-if ($models -eq 'gateway' -and -not ((Get-EnvValue 'GATEWAY_URL') -and (Get-EnvValue 'GATEWAY_API_KEY'))) {
-    Stop-Setup 'MODELS=gateway needs GATEWAY_URL and GATEWAY_API_KEY in .env.'
+if (-not ((Get-EnvValue 'MODELS_BASE_URL') -and (Get-EnvValue 'MODELS_CHAT') -and (Get-EnvValue 'MODELS_EMBEDDING'))) {
+    Stop-Setup 'MODELS_BASE_URL, MODELS_CHAT and MODELS_EMBEDDING are needed in .env (README.md, "The models").'
 }
 
 $dataSource = Get-EnvValue 'DATA_SOURCE'
@@ -339,14 +357,12 @@ if ($dataSource -eq 'CNMM') {
     }
 }
 
-if ($models -eq 'openai' -and -not (Get-EnvValue 'OPENAI_API_KEY')) {
-    $secure = Read-Host 'OpenAI API key (sk-...)' -AsSecureString
-    $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { $key = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr).Trim() }
-    finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-    if (-not $key) { Stop-Setup 'No OpenAI API key given. Put it in .env (OPENAI_API_KEY=...) or run this again.' }
-    Set-EnvValue 'OPENAI_API_KEY' $key
-    Write-Host 'Saved the OpenAI API key in .env.'
+if (-not (Get-EnvValue 'MODELS_API_KEY')) {
+    if ([Console]::IsInputRedirected) { Stop-Setup 'There is no MODELS_API_KEY in .env.' }
+    $key = (Read-Secret "API key for $(Get-EnvValue 'MODELS_BASE_URL')").Trim()
+    if (-not $key) { Stop-Setup 'No API key given. Put it in .env (MODELS_API_KEY=...) or run this again.' }
+    Set-EnvQuoted 'MODELS_API_KEY' $key
+    Write-Host 'Saved the API key in .env.'
 }
 
 New-Item -ItemType Directory -Force -Path px, catalogue | Out-Null
@@ -464,13 +480,7 @@ if ($dataSource -eq 'CNMM') {
     $dataNow = "CNMM $cnmmHost $(Get-EnvValue 'CNMM_PORT') $(Get-EnvValue 'CNMM_DATABASE') $(Get-EnvValue 'CNMM_SCHEMA')"
 }
 $dataNow = "$dataNow $(Get-EnvValue 'LANGUAGES')".Trim()
-if ($models -eq 'gateway') {
-    $modelsNow = "gateway $(Get-EnvValue 'GATEWAY_URL') $(Get-EnvValue 'GATEWAY_EMBEDDING_MODEL')"
-} else {
-    $modelsNow = "openai $(Get-EnvValue 'OPENAI_BASE_URL') $(Get-EnvValue 'OPENAI_EMBEDDING_MODEL')"
-}
-# As Get-EnvValue reads it back.
-$modelsNow = $modelsNow.Trim()
+$modelsNow = "$(Get-EnvValue 'MODELS_BASE_URL') $(Get-EnvValue 'MODELS_EMBEDDING') dimensions:$(Get-EnvValue 'MODELS_EMBEDDING_DIMENSIONS')"
 $indexedModels = Get-EnvValue 'INDEXED_MODELS'
 $indexedData = Get-EnvValue 'INDEXED_DATA'
 if ($indexedModels -and $indexedModels -cne $modelsNow) {

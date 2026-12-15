@@ -11,10 +11,11 @@
                                               one AI search, to see that it all works
     docker compose run --rm setup status      what AI search has indexed, for setup's menu
     docker compose run --rm -e CHECK_URL -e CHECK_KEY -e CHECK_MODELS setup check-models
-                                              whether an OpenAI-compatible API takes the key and has
-                                              the models (CHECK_STRICT=1: they must be listed)
+                                              whether an OpenAI-compatible API (CHECK_URL, without /v1)
+                                              takes the key and has the models (CHECK_STRICT=1: they
+                                              must be listed)
 
-Only the standard library: it runs on the router's image, which has Python. Progress goes to stderr.
+Only the standard library: it runs on Python's slim image. Progress goes to stderr.
 """
 
 import json
@@ -194,7 +195,7 @@ def show_status():
 
 
 def check_models():
-    url = os.environ.get("CHECK_URL", "").rstrip("/")
+    url = os.environ.get("CHECK_URL", "").rstrip("/") + "/v1"
     wanted = os.environ.get("CHECK_MODELS", "").split()
     request = urllib.request.Request(f"{url}/models")
     request.add_header("Authorization", f"Bearer {os.environ.get('CHECK_KEY', '')}")
@@ -204,7 +205,7 @@ def check_models():
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             sys.exit(f"{url} refused the key ({e.code}).")
-        sys.exit(f"{url}/models answered {e.code}: is the address right, ending in /v1?")
+        sys.exit(f"{url}/models answered {e.code}: is the address right, without /v1?")
     except (urllib.error.URLError, OSError, ValueError) as e:
         sys.exit(f"{url} could not be reached from Docker: {e}. Behind a web proxy: README.md, \"Behind a web proxy\".")
     # An empty list says nothing: some gateways don't list their models.

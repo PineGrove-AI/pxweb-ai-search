@@ -125,8 +125,8 @@ jobs:
           exit $failed
 
       # The demo stack's folder without what only the repo needs (dev/, pxwebapi/), with the plugin's compose
-      # file and its files next to docker-compose.yml as ai-search.yml, litellm/ and setup/ (in the repo they
-      # are at its root), and the plugin alone.
+      # file and setup/ next to docker-compose.yml (in the repo they are at its root, the compose file as
+      # compose.yml, here ai-search.yml), and the plugin alone.
       - name: Make the zips
         run: |
           images() {
@@ -137,7 +137,7 @@ jobs:
           cp -R demo-stack "$name"
           rm -r "$name/dev" "$name/pxwebapi"
           cp compose.yml "$name/ai-search.yml"
-          cp -R litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$name/"
+          cp -R setup LICENSE NOTICE LICENSE-knowledge-base.txt "$name/"
           sed -i 's|^\(  - path: \[\)\.\./compose\.yml,|\1ai-search.yml,|' "$name/docker-compose.yml"
           grep -q '^  - path: \[ai-search.yml, ai-search.override.yml\]$' "$name/docker-compose.yml" ||
             { echo "The include in $name/docker-compose.yml wasn't changed" >&2; exit 1; }
@@ -150,7 +150,7 @@ jobs:
 
           plugin="pxweb-ai-search-plugin-$GITHUB_REF_NAME"
           mkdir "$plugin"
-          cp -R compose.yml .env.example litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$plugin/"
+          cp -R compose.yml .env.example setup LICENSE NOTICE LICENSE-knowledge-base.txt "$plugin/"
           {
             echo "$plugin, made from $GITHUB_REPOSITORY $GITHUB_SHA"
             echo
@@ -161,7 +161,7 @@ jobs:
           } > "$plugin/VERSION.txt"
 
           # Both read without errors, with the secrets they require.
-          export LITELLM_MASTER_KEY=x KB_DB_PASSWORD=x KB_STORAGE_ACCESS_KEY=x KB_STORAGE_SECRET_KEY=x PXWEBAPI_ADMIN_KEY=x REINDEX_KEY=x
+          export MODELS_API_KEY=x KB_DB_PASSWORD=x KB_STORAGE_ACCESS_KEY=x KB_STORAGE_SECRET_KEY=x PXWEBAPI_ADMIN_KEY=x REINDEX_KEY=x
           for folder in "$name" "$plugin"; do
             cp "$folder/.env.example" "$folder/.env"
             (cd "$folder" && docker compose --profile setup config -q)

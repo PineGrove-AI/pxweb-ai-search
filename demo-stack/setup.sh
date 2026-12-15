@@ -88,8 +88,8 @@ SQL
     echo 'Connected: the CNMM tables are there, and the login may make temporary tables.'
 }
 
-# check_models URL KEY MODELS [1]: whether the API takes the key, called from Docker as LiteLLM will.
-# With 1, the models must be in its list.
+# check_models URL KEY MODELS [1]: whether the API at URL (without /v1) takes the key, called from Docker
+# as AI search will. With 1, the models must be in its list.
 check_models() {
     CHECK_URL=$1 CHECK_KEY=$2 CHECK_MODELS=$3 CHECK_STRICT=${4:-} docker compose run --rm --no-deps -T --quiet-pull --interactive=false \
         -e CHECK_URL -e CHECK_KEY -e CHECK_MODELS -e CHECK_STRICT setup check-models
@@ -126,34 +126,56 @@ ask_data() {
     put_value CNMM_PASSWORD "$password"
 }
 
+OPENAI_URL=https://api.openai.com
+
 ask_models() {
-    local choice=1 key url
-    [ "$(get MODELS)" != gateway ] || choice=2
-    printf '\nWhich language models?\n  1  OpenAI\n  2  Your own, behind an OpenAI-compatible gateway\n'
+    local choice=1 key url chat embedding rerank models
+    [ "$(get MODELS_BASE_URL)" = "$OPENAI_URL" ] || choice=2
+    printf '\nWhich language models?\n  1  OpenAI\n  2  Your own, behind an OpenAI-compatible API\n'
     if [ "$(ask 'Choose' "$choice")" != 2 ]; then
+        # The models .env names, if they are OpenAI's.
+        chat=gpt-4.1-mini embedding=text-embedding-3-large
+        [ "$choice" = 2 ] || chat=$(get MODELS_CHAT) embedding=$(get MODELS_EMBEDDING)
         while :; do
             key=$(ask_secret 'OpenAI API key (sk-...)')
             [ -n "$key" ] || stop 'No OpenAI API key given.'
             echo 'Checking the key ...'
-            check_models "$(get OPENAI_BASE_URL)" "$key" "$(get OPENAI_CHAT_MODEL) $(get OPENAI_EMBEDDING_MODEL)" 1 && break
+            check_models "$OPENAI_URL" "$key" "$chat $embedding" 1 && break
             [ "$(ask 'Try again? (y/n)' y)" = y ] || stop 'Run setup again with a key that works.'
         done
-        put MODELS openai
-        put_value OPENAI_API_KEY "$key"
-    else
-        url=$(get GATEWAY_URL)
-        while :; do
-            url=$(ask 'Gateway address, ending in /v1' "$url")
-            [ -n "$url" ] || stop 'No gateway address given.'
-            key=$(ask_secret 'Its API key')
-            echo 'Checking the gateway ...'
-            check_models "$url" "$key" "$(get GATEWAY_CHAT_MODEL) $(get GATEWAY_EMBEDDING_MODEL) $(get GATEWAY_RERANK_MODEL)" && break
-            [ "$(ask 'Try again? (y/n)' y)" = y ] || stop 'Run setup again when the gateway answers.'
-        done
-        put MODELS gateway
-        put_value GATEWAY_URL "$url"
-        put_value GATEWAY_API_KEY "$key"
+        put MODELS_BASE_URL "$OPENAI_URL"
+        put_value MODELS_API_KEY "$key"
+        put_value MODELS_CHAT "$chat"
+        put MODELS_CHAT_THINKING ''
+        put_value MODELS_EMBEDDING "$embedding"
+        put MODELS_EMBEDDING_DIMENSIONS 1024
+        put MODELS_RERANK none
+        return
     fi
+    url='' chat=chat embedding=embedding rerank=rerank
+    [ "$choice" != 2 ] || url=$(get MODELS_BASE_URL) chat=$(get MODELS_CHAT) embedding=$(get MODELS_EMBEDDING) rerank=$(get MODELS_RERANK)
+    while :; do
+        url=$(ask 'Its address, without /v1 (not localhost)' "$url")
+        url=${url%/}
+        url=${url%/v1}
+        [ -n "$url" ] || stop 'No address given.'
+        key=$(ask_secret 'Its API key')
+        chat=$(ask 'Its chat model' "$chat")
+        embedding=$(ask 'Its embedding model, which gives 1,024 numbers' "$embedding")
+        rerank=$(ask 'Its reranker (none if it has none)' "$rerank")
+        echo 'Checking the API ...'
+        models="$chat $embedding"
+        [ "$rerank" = none ] || models="$models $rerank"
+        check_models "$url" "$key" "$models" && break
+        [ "$(ask 'Try again? (y/n)' y)" = y ] || stop 'Run setup again when the API answers.'
+    done
+    put_value MODELS_BASE_URL "$url"
+    put_value MODELS_API_KEY "$key"
+    put_value MODELS_CHAT "$chat"
+    put MODELS_CHAT_THINKING false
+    put_value MODELS_EMBEDDING "$embedding"
+    put MODELS_EMBEDDING_DIMENSIONS ''
+    put_value MODELS_RERANK "$rerank"
 }
 
 # What runs, and what to do next. Returns to go on with setup; the other choices end here.
@@ -173,10 +195,10 @@ menu() {
     else
         echo 'Data: the PX files in px/'
     fi
-    if [ "$(get MODELS)" = gateway ]; then
-        echo "Models: your gateway at $(get GATEWAY_URL)"
+    if [ "$(get MODELS_BASE_URL)" = "$OPENAI_URL" ]; then
+        echo "Models: OpenAI ($(get MODELS_CHAT), $(get MODELS_EMBEDDING))"
     else
-        echo "Models: OpenAI ($(get OPENAI_CHAT_MODEL), $(get OPENAI_EMBEDDING_MODEL))"
+        echo "Models: $(get MODELS_CHAT) and $(get MODELS_EMBEDDING) at $(get MODELS_BASE_URL)"
     fi
     [ -z "$running" ] || docker compose run --rm --no-deps -T --interactive=false setup status 2> /dev/null || true
     printf '\n  1  Start, and check everything (also after changing .env)\n  2  Update search now\n'
@@ -223,8 +245,6 @@ fi
 for name in KB_DB_PASSWORD KB_STORAGE_ACCESS_KEY KB_STORAGE_SECRET_KEY PXWEBAPI_ADMIN_KEY REINDEX_KEY; do
     [ -n "$(get "$name")" ] || put "$name" "$(secret)"
 done
-# LiteLLM wants its key to start with sk-.
-[ -n "$(get LITELLM_MASTER_KEY)" ] || put LITELLM_MASTER_KEY "sk-$(secret)"
 # In a terminal: the questions on the first start, the menu after that.
 if [ -t 0 ] && [ -t 1 ]; then
     if [ -n "$first_run" ]; then
@@ -235,23 +255,15 @@ if [ -t 0 ] && [ -t 1 ]; then
     fi
 fi
 
-models=$(get MODELS)
-case ${models:-openai} in
-    openai)
-        if [ -z "$(get OPENAI_API_KEY)" ]; then
-            [ -t 0 ] || stop 'There is no OPENAI_API_KEY in .env.'
-            read -r -s -p 'OpenAI API key (sk-...): ' key && echo
-            [ -n "$key" ] || stop 'No OpenAI API key given. Put it in .env (OPENAI_API_KEY=...) or run this again.'
-            put OPENAI_API_KEY "$key"
-            echo 'Saved the OpenAI API key in .env.'
-        fi
-        ;;
-    gateway)
-        [ -n "$(get GATEWAY_URL)" ] && [ -n "$(get GATEWAY_API_KEY)" ] ||
-            stop 'MODELS=gateway needs GATEWAY_URL and GATEWAY_API_KEY in .env.'
-        ;;
-    *) stop 'MODELS in .env must be openai or gateway.' ;;
-esac
+[ -n "$(get MODELS_BASE_URL)" ] && [ -n "$(get MODELS_CHAT)" ] && [ -n "$(get MODELS_EMBEDDING)" ] ||
+    stop 'MODELS_BASE_URL, MODELS_CHAT and MODELS_EMBEDDING are needed in .env (README.md, "The models").'
+if [ -z "$(get MODELS_API_KEY)" ]; then
+    [ -t 0 ] || stop 'There is no MODELS_API_KEY in .env.'
+    read -r -s -p "API key for $(get MODELS_BASE_URL): " key && echo
+    [ -n "$key" ] || stop 'No API key given. Put it in .env (MODELS_API_KEY=...) or run this again.'
+    put_value MODELS_API_KEY "$key"
+    echo 'Saved the API key in .env.'
+fi
 
 data_source=$(get DATA_SOURCE)
 cnmm_host=$(get CNMM_HOST)
@@ -269,7 +281,7 @@ if [ "${data_source:-PX}" = PX ] && [ -z "$(find px -type f -iname '*.px' -print
 or set DATA_SOURCE=CNMM in .env for a database (README.md, "A CNMM database"). Then run this again.'
 fi
 # PxWebApi isn't root in its container: it writes its menu next to the PX files, and reads the rest.
-chmod -R a+rX px pxweb litellm setup catalogue 2> /dev/null || true
+chmod -R a+rX px pxweb setup catalogue 2> /dev/null || true
 chmod a+rwx px 2> /dev/null || true
 
 # --- 2. Images ---------------------------------------------------------------------------------
@@ -357,11 +369,7 @@ step 'AI search index'
 data_now="${data_source:-PX}"
 [ "$data_now" = PX ] || data_now="CNMM $cnmm_host $(get CNMM_PORT) $(get CNMM_DATABASE) $(get CNMM_SCHEMA)"
 data_now="$data_now $(get LANGUAGES)"
-if [ "${models:-openai}" = gateway ]; then
-    models_now="gateway $(get GATEWAY_URL) $(get GATEWAY_EMBEDDING_MODEL)"
-else
-    models_now="openai $(get OPENAI_BASE_URL) $(get OPENAI_EMBEDDING_MODEL)"
-fi
+models_now="$(get MODELS_BASE_URL) $(get MODELS_EMBEDDING) dimensions:$(get MODELS_EMBEDDING_DIMENSIONS)"
 if [ -n "$(get INDEXED_MODELS)" ] && [ "$(get INDEXED_MODELS)" != "$models_now" ]; then
     echo 'The embedding model has changed: every table is embedded again.'
     docker compose run --rm -T setup reindex --fresh

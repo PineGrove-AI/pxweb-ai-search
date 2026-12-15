@@ -88,7 +88,7 @@ already has this stack's data in Docker), and run setup.
 
 1. In the old folder: `docker compose stop`.
 2. Unpack the new version to a new folder and **copy the old `.env` into it first**: it has the passwords for the
-   data Docker keeps. Copy the other backed-up files too, but keep the new version's own `litellm\` and `pxweb\`.
+   data Docker keeps. Copy the other backed-up files too, but keep the new version's own `pxweb\`.
 3. Run setup in the new folder, then `./setup.sh reindex`.
 
 ## Your own PxWeb
@@ -192,37 +192,43 @@ Vietnamese tables. AI search works in any language but is only tuned for Danish.
 ## The models
 
 AI search uses a chat model, which turns the question into a search, and an embedding model, which turns tables
-and questions into numbers that can be compared by meaning. With your own models, a reranker can also put the best
-tables first. All model calls go through the stack's LiteLLM. Change the models in setup's menu, or in `.env` and
-run setup.
+and questions into numbers that can be compared by meaning. A reranker, if your models have one, puts the best
+tables first. Choose OpenAI's or your own in setup (*Change the models* in its menu), or set `MODELS_*` in `.env`
+and run setup: `.env.example` explains each one.
 
-- **`MODELS=openai`** (default): `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_EMBEDDING_MODEL`
-  (`text-embedding-3-large` or `-small`). `OPENAI_BASE_URL` for another OpenAI-compatible service.
-- **`MODELS=gateway`**: your own models behind an OpenAI-compatible gateway. Set `GATEWAY_URL` (ending in `/v1`,
-  not `localhost`: it's called from a container) and `GATEWAY_API_KEY`. Model names default to `chat`, `embedding`
-  and `rerank` (`GATEWAY_*_MODEL`). The embedding model must give 1,024 numbers, as bge-m3 does.
+- **OpenAI** (the default): your API key, `gpt-4.1-mini` and `text-embedding-3-large` (or `-small`), asked for
+  1,024 numbers. OpenAI has no reranker (`MODELS_RERANK=none`).
+- **Your own models**, behind an OpenAI-compatible API such as vLLM or a LiteLLM gateway: its address without
+  `/v1` (not `localhost`: it's called from a container), its key, and its names for the chat model, the embedding
+  model and the reranker (`none` if it has none). The embedding model must give 1,024 numbers, as bge-m3 does.
 
-LiteLLM's settings are in `litellm\`. **Changing the embedding model** reads every table again, which setup does
-when the model, address or `MODELS` changes; run `setup.cmd reindex --fresh` if the gateway swaps the model under
-the same name. **Reranking** needs a gateway: OpenAI has no reranker, so with `MODELS=openai` the knowledge base logs
-`KB rerank failed; falling back to retrieval order` on every search. That's expected.
+**Changing the embedding model** reads every table again, which setup does when the address, the model or
+`MODELS_EMBEDDING_DIMENSIONS` changes; run `setup.cmd reindex --fresh` if your API swaps the model under the same
+name. When OpenAI turns calls away for a moment (its tokens-per-minute limit), the knowledge base waits and tries
+again.
 
 ### Behind a web proxy
 
-With OpenAI, only LiteLLM calls the internet. If setup stops at "AI search index" and `docker compose logs litellm`
-shows connection or `CERTIFICATE_VERIFY_FAILED` errors, create `docker-compose.override.yml` next to
-`docker-compose.yml` with what applies, and run setup:
+search-api and the knowledge base call the models, and setup checks them. If setup can't reach the models when it
+checks the key, or stops at "AI search index" with connection or certificate errors in `docker compose logs kb-api`,
+create `docker-compose.override.yml` next to `docker-compose.yml` with what applies, and run setup:
 
 ```yaml
+x-proxy: &proxy
+  HTTPS_PROXY: http://proxy.example.local:8080   # a proxy to reach api.openai.com
+  NO_PROXY: localhost,127.0.0.1,search-api,kb-api,pxweb-api
+  SSL_CERT_FILE: /certs/proxy-root-ca.pem        # a proxy that inspects TLS: its root certificate in certs\
+
 services:
-  litellm:
-    environment:
-      HTTPS_PROXY: http://proxy.example.local:8080   # a proxy to reach api.openai.com
-      NO_PROXY: localhost,127.0.0.1
-      SSL_CERT_FILE: /certs/proxy-root-ca.pem        # a proxy that inspects TLS: its root certificate in certs\
-      REQUESTS_CA_BUNDLE: /certs/proxy-root-ca.pem
-    volumes:
-      - ./certs:/certs:ro
+  search-api:
+    environment: *proxy
+    volumes: ["./certs:/certs:ro"]
+  kb-api:
+    environment: *proxy
+    volumes: ["./certs:/certs:ro"]
+  setup:
+    environment: *proxy
+    volumes: ["./certs:/certs:ro"]
 ```
 
 ## Testing search quality
@@ -264,8 +270,8 @@ must reach:
 
 | For | Servers |
 |---|---|
-| Our images, the knowledge base, LiteLLM | `ghcr.io`, `pkg-containers.githubusercontent.com` |
-| PostgreSQL and SeaweedFS | `auth.docker.io`, `registry-1.docker.io`, `production.cloudfront.docker.com` |
+| Our images and the knowledge base | `ghcr.io`, `pkg-containers.githubusercontent.com` |
+| PostgreSQL, SeaweedFS and Python (for setup) | `auth.docker.io`, `registry-1.docker.io`, `production.cloudfront.docker.com` |
 | OpenAI's models | `api.openai.com` |
 
 If a download fails, setup names the servers it needs. A web proxy for downloads is set up in Docker itself
@@ -281,7 +287,7 @@ you build yourself need their lines changed in the compose files. Run `docker lo
 ## When something goes wrong
 
 `docker compose ps` shows what runs, and `docker compose logs --tail 100 <service>` why something doesn't. The
-services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-web`, `kb-postgres`, `kb-seaweedfs`.
+services are `pxweb-web`, `pxweb-api`, `search-api`, `kb-api`, `kb-web`, `kb-postgres`, `kb-seaweedfs`.
 
 | Symptom | What to do |
 |---|---|
@@ -292,8 +298,8 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 | No AI search toggle, or no results | Run setup again. |
 | Tables missing or out of date | [Update search](#updating-search) and check that the run `completed`. |
 | `429` from PxWeb's API | Too many requests from one address: see "Visitors' addresses" under [Run it on a server](#run-it-on-a-server). |
-| 401, 404 or 429 in `litellm`'s log | The API key, its model access, or its rate limits. |
-| "Embedding failed for N of … segments" | Usually OpenAI's tokens-per-minute limit. Run `setup.cmd reindex` later, or raise the account's tier; search keeps its old index meanwhile. |
+| 401, 404 or 429 from the models in `kb-api`'s or `search-api`'s log | The API key, its access to the models, or its rate limits. |
+| "Embedding failed for N of … segments" | Usually OpenAI's tokens-per-minute limit, for longer than the knowledge base waits. Run `setup.cmd reindex` later, or raise the account's tier; search keeps its old index meanwhile. |
 | Start over completely | `docker compose down -v`, delete `.env`, run setup. This deletes the AI search index. |
 
 ## What has been tested
@@ -303,6 +309,7 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 - Setup on macOS (Apple Silicon). Windows and Linux run the same Docker commands, but haven't been tried, nor has
   a real server or your own registry.
 - Your own models and rerankers: the connections, with stand-ins, but not search quality or speed. Test that first.
+- A web proxy, or a proxy that inspects TLS: not tried.
 
 ## What is in this folder
 
@@ -313,7 +320,6 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 | `ai-search.yml`, `ai-search.override.yml` | AI search's own compose file, and what this stack changes in it. |
 | `px\` | Your PX files. |
 | `catalogue\` | `table-metadata.json`, if you add one. |
-| `litellm\` | LiteLLM's settings: `openai.yaml`, `gateway.yaml`. |
 | `pxweb\` | PxWeb's and its web server's settings, and Danish texts. |
 | `setup\` | What setup runs inside a container. |
 | `VERSION.txt` | This version, and its images. |

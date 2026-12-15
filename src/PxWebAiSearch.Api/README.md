@@ -37,7 +37,7 @@ what the model is told about each field.
 | Environment variable | |
 |---|---|
 | `PXWEBAPI_URL` | PxWebApi with its path, such as `https://pxweb.example.org/api/v2`. Required |
-| `MODELS_BASE_URL`, `MODELS_API_KEY` | The LiteLLM router ([litellm/](../../litellm/)). Required |
+| `MODELS_BASE_URL`, `MODELS_API_KEY` | The models' OpenAI-compatible API, OpenAI's or your own, without `/v1`. Required |
 | `KB_URL`, `KB_API_KEY`, `KB_FOLDER_ID` | The knowledge base, and the folder for the catalogues. Required |
 | `PXWEBAPI_ADMIN_KEY` | Lets `/api/reindex` update PxWebApi's keyword index too |
 | `REINDEX_KEY` | What `/api/reindex` wants in `X-Reindex-Key`. Unset, it refuses every call |
@@ -45,7 +45,7 @@ what the model is told about each field.
 | `SEARCH_TEST_ROUTES` | `true`: search and health through PxWeb's address too, for the eval harness |
 
 [appsettings.json](appsettings.json) has the rest, each overridable as `Section__Key`: the intent model
-(`SearchIntentAgent`), indexing (`Indexing`, such as `CheckEveryMinutes`, 0 for `/api/reindex` only) and retrieval
+(`SearchIntentAgent`: its `Model`, and `EnableThinking` for Qwen-style models), indexing (`Indexing`, such as `CheckEveryMinutes`, 0 for `/api/reindex` only) and retrieval
 (`Search`: passages, boosts, tables returned).
 
 **Files:** `/App/State` says which catalogue is searched (keep it on a volume), and
@@ -70,13 +70,14 @@ The file replaces `table-views.csv`, which is no longer read.
 
 ## Running the plugin
 
-[compose.yml](../../compose.yml) runs search-api with LiteLLM and the knowledge base, next to a PxWebApi with
+[compose.yml](../../compose.yml) runs search-api with the knowledge base, next to a PxWebApi with
 plugins anywhere. Each release has it as `pxweb-ai-search-plugin-<version>.zip` with the images pinned. PxWebApi
 and search-api must reach each other: search-api listens on `SEARCH_API_PORT` (5300) on `SEARCH_API_BIND`
-(127.0.0.1 by default); the knowledge base and LiteLLM have no ports.
+(127.0.0.1 by default); the knowledge base has no ports. Both call the models: OpenAI's, or your own behind an
+OpenAI-compatible API.
 
-1. Copy [.env.example](../../.env.example) to `.env`. Fill in `PXWEBAPI_URL`, the models, and the secrets
-   (`openssl rand -hex 24` each; `LITELLM_MASTER_KEY` starts with `sk-`).
+1. Copy [.env.example](../../.env.example) to `.env`. Fill in `PXWEBAPI_URL`, the models (`MODELS_*`), and the
+   secrets (`openssl rand -hex 24` each).
 2. Create the knowledge base's folder and key, and put the two lines it prints in `.env`:
 
    ```bash

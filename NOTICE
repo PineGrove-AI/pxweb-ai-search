@@ -7,6 +7,6 @@ demo-stack/pxwebapi/ and demo-stack/pxweb/ started from the docker/ folder of Px
 (https://github.com/PxTools/PxWebApi), also under the Apache License, Version 2.0.
 
 The images compose.yml and the demo stack in demo-stack/ download are under their own licences: PxWeb 2,
-PxWebApi and the packages they are built with under the Apache License, Version 2.0; LiteLLM, PostgreSQL with
+PxWebApi and the packages they are built with under the Apache License, Version 2.0; Python, PostgreSQL with
 pgvector and SeaweedFS under their projects' licences; and PineGrove's knowledge base under the terms in
 LICENSE-knowledge-base.txt.

@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // --- Settings ---
 var models = ModelSettings.FromConfiguration(builder.Configuration);
 if (string.IsNullOrWhiteSpace(models.BaseUrl))
-    throw new InvalidOperationException("MODELS_BASE_URL is not set (the LiteLLM router).");
+    throw new InvalidOperationException("MODELS_BASE_URL is not set (the models' OpenAI-compatible API, without /v1).");
 
 var kb = KnowledgeBaseSettings.FromConfiguration(builder.Configuration);
 if (string.IsNullOrWhiteSpace(kb.Url))
