@@ -1,0 +1,39 @@
+{
+  "TEST01": {
+    "views": 45728,
+    "semantic_description": {
+      "da": "Folketal og befolkningsudvikling: hvor mange der bor i Nordby, Sydby, Østby og Vestby, fordelt på mænd og kvinder, hvert år. Viser om byerne vokser eller skrumper.",
+      "en": "Population and how it changes: how many people live in each town, by sex, every year."
+    }
+  },
+  "TEST02": {
+    "views": 8120,
+    "semantic_description": {
+      "da": "Fødsler og fødselstal: hvor mange børn der bliver født i hver by, kvartal for kvartal."
+    }
+  },
+  "TEST03": {
+    "views": 23410,
+    "semantic_description": {
+      "da": "Arbejdsløshed og ledighed: hvor mange der er ledige hver måned, efter alder og køn, fx ungdomsarbejdsløshed blandt 16-24-årige."
+    }
+  },
+  "TEST04": {
+    "views": 15002,
+    "semantic_description": {
+      "da": "Bilsalg og den grønne omstilling: nyregistrerede personbiler hvert år efter drivmiddel, fx elbiler, brintbiler, benzin- og dieselbiler."
+    }
+  },
+  "TEST05": {
+    "views": 6033,
+    "semantic_description": {
+      "da": "Turisme: hotelovernatninger hver måned efter gæsternes nationalitet, danske og udenlandske turister fra fx Tyskland, Norden og Japan."
+    }
+  },
+  "TEST06": {
+    "views": 2950,
+    "semantic_description": {
+      "da": "Læsning og kultur: udlån af bøger, lydbøger, film og musik fra folkebibliotekerne i hver by, hvert år."
+    }
+  }
+}

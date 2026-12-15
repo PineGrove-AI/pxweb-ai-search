@@ -21,9 +21,9 @@ PxWeb (browser) --GET /plugins/ai-search/search?query=..------> PxWebApi --> sea
    intent names ("i 2025") move down. The model picks the years, so this works in any language; only a year
    written in the question counts.
 
-**Indexing.** search-api knows the tables only from PxWebApi's public API (`GET /tables` and each table's
-metadata, in every language PxWebApi serves), so it works the same with PX files and any CNMM database
-PxWebApi reads. `POST /api/reindex` brings both PxWebApi's keyword index and AI search up to date after new
+**Indexing.** search-api reads the tables from PxWebApi's public API (`GET /tables` and each table's metadata,
+in every language PxWebApi serves), so it works the same with PX files and any CNMM database. An optional
+[table metadata file](#table-metadata) adds view counts and descriptions written for search. `POST /api/reindex` brings both PxWebApi's keyword index and AI search up to date after new
 data: it reads every table, builds each language's catalogue, and switches search to it once it is ready. If
 anything fails, search goes on with the old one. Without a call, search-api checks PxWebApi's table list every
 5 minutes. There is no schedule: whatever changes the data calls `/reindex`.
@@ -60,16 +60,24 @@ the code are the same in every language: only these files are a language's.
 **Files:**
 
 - `/App/State`: which of the knowledge base's catalogues is searched. Keep it on a volume.
-- `/App/Catalogue/table-metadata.json`, optional, from `catalogue/` next to [compose.yml](../../compose.yml): what
-  PxWebApi doesn't have, by table id, `views` (which search favours) and `semantic_description` by language, such as
-  `{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "...", "en": "..." } } }`. Any table may have
-  either or neither; other fields are ignored. A regional language (`en-GB`) gets its language's description.
-  Read again for every build, but a change to it doesn't start one: call `/api/reindex`. A file that isn't valid
-  JSON fails the build, and the catalogue being searched stays. Descriptions over 1000 characters are cut. It
-  replaces `table-views.csv`, which is no longer read.
+- `/App/Catalogue/table-metadata.json`: optional, see below.
 
-A table's record also has PxWebApi's own `description` (a PX file's `DESCRIPTION`, CNMM's
-`MenuSelection.Description`), unless it is only the title again, which the record has as `label`.
+### Table metadata
+
+What AI search should know about the tables that PxWebApi doesn't. Put it in `catalogue/table-metadata.json` next
+to [compose.yml](../../compose.yml), by table id:
+
+```json
+{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "Folketal i hver kommune ...", "en": "..." } } }
+```
+
+- `views`: how often the table is viewed. Search favours popular tables.
+- `semantic_description`: per language, what the table measures in the words people use. Up to 1000 characters.
+- Any table may have either or neither, and other fields are ignored.
+- After changing it, call `/api/reindex`. If the file isn't valid JSON, the update fails and search goes on as before.
+
+PxWebApi's own table description (a PX file's `DESCRIPTION`, CNMM's `MenuSelection.Description`) is used too.
+The file replaces `table-views.csv`, which is no longer read.
 
 ## Running the plugin
 

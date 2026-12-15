@@ -12,6 +12,7 @@ PxWeb 2 and PxWebApi come from PineGrove's forks for now, which add the plugin s
 | The data: PX files, or a CNMM database in PostgreSQL | `DATA_SOURCE` | [Your own PX files](#your-own-px-files), [A CNMM database](#a-cnmm-database) |
 | The languages | `LANGUAGES` | [Several languages](#several-languages) |
 | The models: OpenAI's, or your own | `MODELS` | [The models](#the-models) |
+| View counts and descriptions for AI search (optional) | `catalogue\table-metadata.json` | [Table metadata](#table-metadata) |
 | Where the images come from | `GHCR`, `DOCKER_HUB` | [Images](#images) |
 
 After new data, **something has to call `/reindex`**: see [Updating search](#updating-search). Nothing here does it
@@ -110,18 +111,6 @@ With `DATA_SOURCE=PX`, PxWeb and AI search use the PX files in `px\`.
 A file that can't be read is named in PxWebApi's log and left out; the rest still work. A table's id is the
 `TABLEID` or `MATRIX` in the file, not the file's name.
 
-AI search can know more about the tables than PxWebApi does, from `catalogue\table-metadata.json`: how often
-each table is viewed, which search favours, and a description written for search to find it by, in each language:
-
-```json
-{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "Hvor mange der bor i hver kommune ...", "en": "..." } } }
-```
-
-Any table may have any of them, and the rest none. It works for CNMM too, and without the file. Update search after
-changing it: AI search doesn't notice the file change by itself. A description that PxWebApi gives (a PX file's
-`DESCRIPTION`, or CNMM's `MenuSelection.Description`) is used too, unless it is only the title again.
-`table-views.csv` from earlier versions is no longer read: put its view counts in `table-metadata.json`.
-
 ## A CNMM database
 
 Set `DATA_SOURCE=CNMM` in `.env` and run setup. PxWebApi then reads a CNMM database in PostgreSQL, and AI search
@@ -155,6 +144,18 @@ PxWebApi's cache. If the address is a DNS name, the new address must also have r
 a low TTL, or raise `INDEX_SETTLE_SECONDS`. Until the run is done, search shows the old tables, some answers may
 still come from the cache, and a table that is gone gives an error. The old and new database need
 the same schema name, users and passwords.
+
+## Table metadata
+
+Optional, for PX files and CNMM alike: `catalogue\table-metadata.json` tells AI search how often each table is
+viewed and what it is about, in the words people search with.
+
+```json
+{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "Folketal i hver kommune ...", "en": "..." } } }
+```
+
+Any table may have either or neither. After changing the file, run **`setup.cmd reindex`**. A file from an earlier
+version, `table-views.csv`, is no longer read: move its view counts here.
 
 ## Several languages
 
