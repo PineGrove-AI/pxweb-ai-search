@@ -10,19 +10,20 @@ AI search is a plugin for PxWebApi. This repository is that plugin, and a demo s
 
 ## Moving parts
 
-```
-PxWeb 2 (browser) --> PxWebApi --/plugins/ai-search/--> search-api --> LiteLLM --> chat and embedding models
-                         ^                                  |   |
-                         +------ reads the tables ----------+   +--> knowledge base (retrieval)
+```mermaid
+flowchart LR
+    web["PxWeb 2"] --> api["PxWebApi"] -- "/plugins/ai-search/" --> search["search-api"] --> llm["LiteLLM"] --> models["Chat and embedding models"]
+    search --> kb["Knowledge base"]
+    search -. "reads the tables" .-> api
 ```
 
-| Part | What it does | Where |
-|---|---|---|
-| **search-api**, the plugin | Turns a question into a search intent with a chat model, finds the tables in the knowledge base, and keeps a catalogue of PxWebApi's tables up to date | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md) |
-| **Knowledge base** | Searches one record per table with vectors and keywords, and reranks if it has a reranker. PineGrove's images, under [their own terms](LICENSE-knowledge-base.txt): free to use, also in production, but not open source | Images, run by [compose.yml](compose.yml) |
-| **LiteLLM** | Routes every model call: to OpenAI by default, or to your own models behind an OpenAI-compatible API | [litellm/](litellm/) |
-| **PxWebApi** with plugins | Lists AI search in `/config`, forwards `/plugins/ai-search/` to search-api, and is where search-api reads the tables from | [demo-stack/pxwebapi/](demo-stack/pxwebapi/README.md) |
-| **PxWeb 2** with plugins | Shows the search mode toggle: keyword search or AI search | [demo-stack/deploy/pxweb/](demo-stack/deploy/pxweb/) |
+| Part                       | What it does                                                                                                                                        | Where                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **search-api**, the plugin | Turns a question into a search intent with a chat model, finds the tables in the knowledge base, and keeps an index of PxWebApi's tables up to date | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md) |
+| **Knowledge base**         | Searches table data with semantic vectors and keywords and reranks.                                                                                 | Images, run by [compose.yml](compose.yml)                 |
+| **LiteLLM**                | Routes every model call: to OpenAI or to your own models behind an OpenAI-compatible API                                                            | [litellm/](litellm/)                                      |
+| **PxWebApi** with plugins  | Lists AI search in `/config`, forwards `/plugins/ai-search/` to search-api, and is where search-api reads the tables from                           | [demo-stack/pxwebapi/](demo-stack/pxwebapi/README.md)     |
+| **PxWeb 2** with plugins   | Shows the search mode toggle: keyword search or AI search                                                                                           | [demo-stack/deploy/pxweb/](demo-stack/deploy/pxweb/)      |
 
 **PxWeb and PxWebApi are temporary here.** Their plugin system isn't in upstream yet, so the
 [demo stack](demo-stack/README.md) runs PineGrove's forks ([PxWebApi](https://github.com/PineGrove-AI/PxWebApi),
