@@ -169,7 +169,7 @@ public sealed class IndexingTests
         var data = await stack.Reader.ReadAsync("da", default);
 
         Assert.IsTrue(swapped);
-        Assert.AreEqual("Grøn", data.Tables[0]!["description"]!.GetValue<string>());
+        Assert.AreEqual("Grøn", data.Tables[0]!["label"]!.GetValue<string>());
         CollectionAssert.AreEqual(new[] { "Vejle", "Diesel" }, data.Values.ConvertAll(v => v.Value));
     }
 
@@ -525,8 +525,8 @@ public sealed class IndexingTests
 
         var data = await stack.Reader.ReadAsync("da", default);
 
-        Assert.AreEqual("Folketal den 1. i kvartalet", data.Tables[0]!["pxweb_description"]!.GetValue<string>());
-        Assert.IsNull(data.Tables[1]!["pxweb_description"]);
+        Assert.AreEqual("Folketal den 1. i kvartalet", data.Tables[0]!["description"]!.GetValue<string>());
+        Assert.IsNull(data.Tables[1]!["description"]);
     }
 
     [TestMethod]

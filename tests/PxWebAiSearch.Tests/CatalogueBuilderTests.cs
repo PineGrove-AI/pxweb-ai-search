@@ -13,8 +13,8 @@ public sealed class CatalogueBuilderTests
             [Table("A1", "Ledige efter område og tid", "måned"), Table("A2", "Ledige efter område og tid", "år")],
             [], CatalogueWords.Danish);
 
-        Assert.AreEqual("Ledige efter område og tid (månedlig)", build.Tables[0]!["description"]!.GetValue<string>());
-        Assert.AreEqual("Ledige efter område og tid (årlig)", build.Tables[1]!["description"]!.GetValue<string>());
+        Assert.AreEqual("Ledige efter område og tid (månedlig)", build.Tables[0]!["label"]!.GetValue<string>());
+        Assert.AreEqual("Ledige efter område og tid (årlig)", build.Tables[1]!["label"]!.GetValue<string>());
         Assert.IsNull(build.Tables[0]!["disambiguated"]);
         Assert.AreEqual(2, build.Stats.Unique);
     }
@@ -44,7 +44,7 @@ public sealed class CatalogueBuilderTests
              Value("C1", "DRIV", "drivmiddel", "10 BENZIN")], CatalogueWords.Danish);
         var record = build.Tables[0]!.AsObject();
 
-        CollectionAssert.AreEqual(new[] { "maintable", "level3", "description" }, record.Select(f => f.Key).Take(3).ToList());
+        CollectionAssert.AreEqual(new[] { "maintable", "level3", "label" }, record.Select(f => f.Key).Take(3).ToList());
         Assert.AreEqual("drivmiddel: Benzin, Diesel", record["values"]!.GetValue<string>());
         Assert.AreEqual("drivmiddel: Benzin, Diesel", record[CatalogueBuilder.KeywordsField]!.GetValue<string>());
         Assert.AreEqual(0, record["visninger"]!.GetValue<int>());
@@ -55,12 +55,12 @@ public sealed class CatalogueBuilderTests
     {
         var table = Table("D1", "Befolkning efter område og tid", "år");
         table["semantic_description"] = "Hvor mange der bor i hver kommune.";
-        table["pxweb_description"] = "Folketal 1. januar";
+        table["description"] = "Folketal 1. januar";
 
         var record = CatalogueBuilder.Build([table], [], CatalogueWords.Danish).Tables[0]!.AsObject();
 
         CollectionAssert.AreEqual(
-            new[] { "maintable", "level3", "description", "pxweb_description", "semantic_description" },
+            new[] { "maintable", "level3", "label", "description", "semantic_description" },
             record.Select(f => f.Key).Take(5).ToList());
     }
 
@@ -74,7 +74,7 @@ public sealed class CatalogueBuilderTests
 
         Assert.AreEqual("(2007–2025, tỉnh)", build.Tables[0]!["disambiguated"]!.GetValue<string>());
         Assert.AreEqual("(2007–2025, tuổi)", build.Tables[1]!["disambiguated"]!.GetValue<string>());
-        Assert.AreEqual("Dân số theo giới tính", build.Tables[0]!["description"]!.GetValue<string>());
+        Assert.AreEqual("Dân số theo giới tính", build.Tables[0]!["label"]!.GetValue<string>());
     }
 
     [TestMethod]
@@ -103,11 +103,11 @@ public sealed class CatalogueBuilderTests
         CollectionAssert.AreEqual(new[] { "0", "4", "9" }, CatalogueBuilder.PickSpread(values, 3));
     }
 
-    private static JsonObject Table(string code, string description, string? timescale, string end = "2025", int? views = 1) => new()
+    private static JsonObject Table(string code, string label, string? timescale, string end = "2025", int? views = 1) => new()
     {
         ["maintable"] = code,
         ["level3"] = "Arbejdsløshed",
-        ["description"] = description,
+        ["label"] = label,
         ["visninger"] = views,
         ["starttidspunkt"] = "2007",
         ["sluttidspunkt"] = end,

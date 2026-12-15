@@ -143,12 +143,12 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
             table[$"level{i + 1}"] = i == 2 ? string.Join(" - ", levels.Skip(2)) : levels[i];
         var listedLabel = Text(listed, "label") ?? id;
         var title = Title(id, listedLabel, first, last);
-        table["description"] = title;
+        table["label"] = title;
         // PX files' DESCRIPTION is their title as well, which PxWebApi gives as the label then.
         if (Text(listed, "description")?.Trim() is { Length: > 0 } description
             && !description.Equals(listedLabel.Trim(), StringComparison.OrdinalIgnoreCase)
             && !description.Equals(title, StringComparison.OrdinalIgnoreCase))
-            table["pxweb_description"] = description;
+            table["description"] = description;
         var extra = extras.GetValueOrDefault(id);
         if (extra?.SemanticDescription is { } semantic)
             table["semantic_description"] = semantic;
