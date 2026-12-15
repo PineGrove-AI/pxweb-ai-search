@@ -131,10 +131,17 @@ if ($Command -eq 'reindex') { Invoke-Reindex $Rest }
 # Connects from the stack's network as PxWebApi will, and says what is missing. psql from the knowledge base's
 # PostgreSQL image, which the stack has anyway.
 function Test-Cnmm([string]$DbHost, [string]$Port, [string]$Database, [string]$Schema, [string]$User, [string]$Password) {
+    # compose.yml requires MODELS_API_KEY, which .env only has once the models are chosen. This check doesn't use
+    # it: a stand-in lets docker compose read the project.
+    $env:MODELS_API_KEY = 'unused'
     # A database that is a service of this stack itself (such as demo-stack/dev/compose.cnmm.yml's) has to run first.
     if (@(& docker compose config --services 2>$null) -contains $DbHost) {
         & docker compose up -d --wait --quiet-pull $DbHost *> $null
-        if ($LASTEXITCODE -ne 0) { Write-Host "The service $DbHost did not start."; return $false }
+        if ($LASTEXITCODE -ne 0) {
+            Remove-Item Env:MODELS_API_KEY -ErrorAction SilentlyContinue
+            Write-Host "The service $DbHost did not start."
+            return $false
+        }
     }
     $env:PGHOST = $DbHost; $env:PGPORT = $Port; $env:PGDATABASE = $Database
     $env:PGUSER = $User; $env:PGPASSWORD = $Password; $env:PGCONNECT_TIMEOUT = '10'
@@ -147,7 +154,7 @@ function Test-Cnmm([string]$DbHost, [string]$Port, [string]$Database, [string]$S
             kb-postgres -X -q -t -A -v ON_ERROR_STOP=1 -v "schema=$Schema"
         $ok = $LASTEXITCODE -eq 0
     } finally {
-        foreach ($name in 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD', 'PGCONNECT_TIMEOUT') {
+        foreach ($name in 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD', 'PGCONNECT_TIMEOUT', 'MODELS_API_KEY') {
             Remove-Item "Env:$name" -ErrorAction SilentlyContinue
         }
     }
@@ -167,14 +174,15 @@ function Test-Cnmm([string]$DbHost, [string]$Port, [string]$Database, [string]$S
 # Whether the API at the address (without /v1) takes the key, called from Docker as AI search will. With -Strict,
 # the models must be in its list.
 function Test-Models([string]$Url, [string]$Key, [string]$Models, [switch]$Strict) {
-    $env:CHECK_URL = $Url; $env:CHECK_KEY = $Key; $env:CHECK_MODELS = $Models
+    # MODELS_API_KEY: as in Test-Cnmm, a stand-in so docker compose reads the project before .env has the key.
+    $env:CHECK_URL = $Url; $env:CHECK_KEY = $Key; $env:CHECK_MODELS = $Models; $env:MODELS_API_KEY = 'unused'
     $env:CHECK_STRICT = $(if ($Strict) { '1' } else { '' })
     try {
         & docker compose run --rm --no-deps -T --quiet-pull --interactive=false `
             -e CHECK_URL -e CHECK_KEY -e CHECK_MODELS -e CHECK_STRICT setup check-models
         return $LASTEXITCODE -eq 0
     } finally {
-        foreach ($name in 'CHECK_URL', 'CHECK_KEY', 'CHECK_MODELS', 'CHECK_STRICT') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+        foreach ($name in 'CHECK_URL', 'CHECK_KEY', 'CHECK_MODELS', 'CHECK_STRICT', 'MODELS_API_KEY') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
     }
 }
 

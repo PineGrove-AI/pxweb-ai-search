@@ -72,8 +72,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_json(200, {"object": "list", "data": []})
 
+    def read_body(self):
+        # The knowledge base sends its rerank requests chunked, without a Content-Length.
+        if self.headers.get("Transfer-Encoding", "").lower() != "chunked":
+            return self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        data = b""
+        while size := int(self.rfile.readline().split(b";")[0], 16):
+            data += self.rfile.read(size)
+            self.rfile.readline()
+        self.rfile.readline()
+        return data
+
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        body = json.loads(self.read_body() or b"{}")
         record = {
             "path": self.path,
             "authorization": (self.headers.get("Authorization") or "")[:10],

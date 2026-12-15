@@ -58,18 +58,22 @@ reindex() {
     exec docker compose run --rm -T setup reindex "$@"
 }
 
+# docker compose for checking the first start's answers. compose.yml requires MODELS_API_KEY, which .env only
+# has once the models are chosen; the checks don't use it, so a stand-in lets docker compose read the project.
+check_compose() { MODELS_API_KEY=unused docker compose "$@"; }
+
 # check_cnmm HOST PORT DATABASE SCHEMA USER PASSWORD: connects from the stack's network as PxWebApi will, and
 # says what is missing. psql from the knowledge base's PostgreSQL image, which the stack has anyway.
 check_cnmm() {
     local result tables temporary replica services
     # A database that is a service of this stack itself (such as demo-stack/dev/compose.cnmm.yml's) has to run first.
     # Not piped into grep -q, which stops reading early: with pipefail, that would count as a failure.
-    services=$(docker compose config --services 2> /dev/null) || true
+    services=$(check_compose config --services 2> /dev/null) || true
     if grep -qx "$1" <<< "$services"; then
-        docker compose up -d --wait --quiet-pull "$1" > /dev/null 2>&1 || { echo "The service $1 did not start."; return 1; }
+        check_compose up -d --wait --quiet-pull "$1" > /dev/null 2>&1 || { echo "The service $1 did not start."; return 1; }
     fi
     result=$(PGHOST=$1 PGPORT=$2 PGDATABASE=$3 PGUSER=$5 PGPASSWORD=$6 PGCONNECT_TIMEOUT=10 \
-        docker compose run --rm --no-deps -T --quiet-pull --entrypoint psql \
+        check_compose run --rm --no-deps -T --quiet-pull --entrypoint psql \
         -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGCONNECT_TIMEOUT \
         kb-postgres -X -q -t -A -v ON_ERROR_STOP=1 -v schema="$4" <<'SQL'
 select (select count(*) from information_schema.tables where table_schema = :'schema'
@@ -91,7 +95,7 @@ SQL
 # check_models URL KEY MODELS [1]: whether the API at URL (without /v1) takes the key, called from Docker
 # as AI search will. With 1, the models must be in its list.
 check_models() {
-    CHECK_URL=$1 CHECK_KEY=$2 CHECK_MODELS=$3 CHECK_STRICT=${4:-} docker compose run --rm --no-deps -T --quiet-pull --interactive=false \
+    CHECK_URL=$1 CHECK_KEY=$2 CHECK_MODELS=$3 CHECK_STRICT=${4:-} check_compose run --rm --no-deps -T --quiet-pull --interactive=false \
         -e CHECK_URL -e CHECK_KEY -e CHECK_MODELS -e CHECK_STRICT setup check-models
 }
 
