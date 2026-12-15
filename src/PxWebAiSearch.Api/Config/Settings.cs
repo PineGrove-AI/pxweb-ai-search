@@ -83,8 +83,8 @@ public sealed class IndexingSettings
     public TimeSpan PublishTimeout { get; set; } = TimeSpan.FromHours(1);
     /// <summary>Where which catalogue is searched is kept: a volume, so it survives a new container.</summary>
     public string StateDirectory { get; set; } = "State";
-    /// <summary>See <see cref="Application.Catalogue.TableViews"/>.</summary>
-    public string ViewsFile { get; set; } = "Catalogue/table-views.csv";
+    /// <summary>See <see cref="Application.Catalogue.TableExtras"/>.</summary>
+    public string ExtrasFile { get; set; } = "Catalogue/table-metadata.json";
 
     public static IndexingSettings FromConfiguration(IConfiguration configuration)
     {

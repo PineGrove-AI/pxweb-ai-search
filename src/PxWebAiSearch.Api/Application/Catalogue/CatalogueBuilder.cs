@@ -90,8 +90,10 @@ public static partial class CatalogueBuilder
     };
 
     // The fields an indexer that writes a record as text should meet first: "disambiguated" is the rest
-    // of the title, so it belongs beside the description, not after the digest.
-    private static readonly string[] HeadFields = ["maintable", "level1", "level2", "level3", "description", "disambiguated"];
+    // of the title (the label), so it belongs beside it, not after the digest. The written descriptions
+    // come next: they say what the title doesn't.
+    private static readonly string[] HeadFields =
+        ["maintable", "level1", "level2", "level3", "label", "disambiguated", "description", "semantic_description"];
 
     /// <summary>Leading classification codes: "01 FØDEVARER", "H302050 Fødevareuddannelser", "657-00657
     /// Herning Kommune". Nobody types them.</summary>
@@ -179,11 +181,11 @@ public static partial class CatalogueBuilder
         bool IsUbiquitous(string value, string level3) =>
             (ValueDfMax > 0 && valueDf.GetValueOrDefault(Lower(value)) > ValueDfMax) || IsFamilyBoilerplate(value, level3);
 
-        int Position(string description, string variable) =>
-            Lower(description).IndexOf(Lower(Label(variable)), StringComparison.Ordinal);
+        int Position(string title, string variable) =>
+            Lower(title).IndexOf(Lower(Label(variable)), StringComparison.Ordinal);
 
         // --- The embedded digest ---
-        string BuildValueDigest(string tid, string description, string level3)
+        string BuildValueDigest(string tid, string title, string level3)
         {
             var cleaned = new OrderedDictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var (variable, vals) in DimsOf(tid))
@@ -204,7 +206,7 @@ public static partial class CatalogueBuilder
             (int Generic, int Absent, int Order) Significance(string variable)
             {
                 var generic = IsGeneric(variable) ? 1 : 0;
-                var position = Position(description, variable);
+                var position = Position(title, variable);
                 return position >= 0 ? (generic, 0, position) : (generic, 1, -dimFrequency.GetValueOrDefault(variable));
             }
 
@@ -253,14 +255,14 @@ public static partial class CatalogueBuilder
         // --- The keyword-only field ---
         // Every value, unfiltered: here a ubiquitous value costs only index size, and may be what a user
         // types. Most significant dimension first, so the budget, when it binds, cuts the least.
-        string BuildFullValues(string tid, string description)
+        string BuildFullValues(string tid, string title)
         {
             var parts = new List<string>();
             var used = 0;
             var dims = DimsOf(tid);
             (int Absent, int Order) Significance(string variable)
             {
-                var position = Position(description, variable);
+                var position = Position(title, variable);
                 return position >= 0 ? (0, position) : (1, -dimFrequency.GetValueOrDefault(variable));
             }
 
@@ -296,28 +298,28 @@ public static partial class CatalogueBuilder
         var frequencyAdded = 0;
         foreach (var t in tables)
         {
-            if (words.Frequencies.GetValueOrDefault(Str(t, "timescale") ?? string.Empty) is { } label
-                && !Lower(Str(t, "description")!).Contains(label, StringComparison.Ordinal))
+            if (words.Frequencies.GetValueOrDefault(Str(t, "timescale") ?? string.Empty) is { } frequency
+                && !Lower(Str(t, "label")!).Contains(frequency, StringComparison.Ordinal))
             {
-                t["description"] = $"{Str(t, "description")} ({label})";
+                t["label"] = $"{Str(t, "label")} ({frequency})";
                 frequencyAdded++;
             }
         }
 
         string PeriodOf(JsonObject t)
         {
-            var label = words.Frequencies.GetValueOrDefault(Str(t, "timescale") ?? string.Empty);
+            var frequency = words.Frequencies.GetValueOrDefault(Str(t, "timescale") ?? string.Empty);
             return FormatPeriod(Str(t, "starttidspunkt"), Str(t, "sluttidspunkt"), Str(t, "timescale"), words,
-                skipFrequency: words.Frequencies.Count == 0 || label is not null && Lower(Str(t, "description")!).Contains(label, StringComparison.Ordinal));
+                skipFrequency: words.Frequencies.Count == 0 || frequency is not null && Lower(Str(t, "label")!).Contains(frequency, StringComparison.Ordinal));
         }
 
         // --- Disambiguate colliding titles ---
         var groups = new OrderedDictionary<string, List<int>>(StringComparer.Ordinal);
         for (var i = 0; i < tables.Count; i++)
         {
-            var description = Str(tables[i], "description")!;
-            if (!groups.TryGetValue(description, out var indices))
-                groups[description] = indices = [];
+            var title = Str(tables[i], "label")!;
+            if (!groups.TryGetValue(title, out var indices))
+                groups[title] = indices = [];
             indices.Add(i);
         }
 
@@ -479,14 +481,14 @@ public static partial class CatalogueBuilder
         foreach (var t in tables)
         {
             var tid = Str(t, "maintable")!;
-            var description = Str(t, "description") ?? string.Empty;
-            var digest = BuildValueDigest(tid, description, Family(t));
+            var title = Str(t, "label") ?? string.Empty;
+            var digest = BuildValueDigest(tid, title, Family(t));
             if (digest.Length > 0)
             {
                 t["values"] = digest;
                 withValues++;
             }
-            var full = BuildFullValues(tid, description);
+            var full = BuildFullValues(tid, title);
             if (full.Length > 0)
             {
                 t[KeywordsField] = full;
@@ -510,8 +512,8 @@ public static partial class CatalogueBuilder
 
         // --- Verify ---
         var titles = tables.Select(t => Str(t, "disambiguated") is { } suffix
-            ? $"{Str(t, "description")} {suffix}".Trim()
-            : Str(t, "description")!).ToList();
+            ? $"{Str(t, "label")} {suffix}".Trim()
+            : Str(t, "label")!).ToList();
         var collisions = titles.Count - titles.Distinct(StringComparer.Ordinal).Count();
         if (collisions > 0)
             throw new InvalidOperationException($"Still {collisions} colliding titles.");

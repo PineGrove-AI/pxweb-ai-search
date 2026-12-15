@@ -16,7 +16,7 @@ public sealed record CatalogueData(JsonArray Tables, List<TableValue> Values, st
 public sealed class IndexingException(string message) : Exception(message);
 
 /// <summary>Reads a language's tables and their values from PxWebApi, as <see cref="CatalogueBuilder"/> takes them.</summary>
-public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSettings settings, TableViews views)
+public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSettings settings, TableExtras extras)
 {
     private const int Attempts = 3;
 
@@ -48,7 +48,7 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
         List<JsonObject> listed, string fingerprint, string language, CancellationToken ct)
     {
         var words = CatalogueWords.For(language);
-        var viewCounts = views.Read();
+        var tableExtras = extras.Read(language);
         var read = new (JsonObject Table, List<TableValue> Values)?[listed.Count];
         var hashes = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         var skipped = new ConcurrentBag<string>();
@@ -61,7 +61,7 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
                 try
                 {
                     var metadata = await pxWebApi.GetMetadataAsync(id, language, token);
-                    read[i] = Map(listed[i], metadata, words, viewCounts);
+                    read[i] = Map(listed[i], metadata, words, tableExtras);
                     hashes[id] = Hash(metadata);
                 }
                 // One broken table must not keep the others out; no answer at all is PxWebApi's problem.
@@ -116,7 +116,7 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(metadata.ToJsonString())));
 
     internal static (JsonObject Table, List<TableValue> Values) Map(
-        JsonObject listed, JsonObject metadata, CatalogueWords words, IReadOnlyDictionary<string, long> viewCounts)
+        JsonObject listed, JsonObject metadata, CatalogueWords words, IReadOnlyDictionary<string, TableExtra> extras)
     {
         var id = Text(listed, "id")!;
         var dimensions = metadata["dimension"]?.AsObject() ?? [];
@@ -141,9 +141,19 @@ public sealed partial class CatalogueReader(PxWebApiClient pxWebApi, IndexingSet
         for (var i = 0; i < Math.Min(levels.Count, 3); i++)
             // Deeper levels than the third belong with it: it is the table's subject family.
             table[$"level{i + 1}"] = i == 2 ? string.Join(" - ", levels.Skip(2)) : levels[i];
-        table["description"] = Title(id, Text(listed, "label") ?? id, first, last);
+        var listedLabel = Text(listed, "label") ?? id;
+        var title = Title(id, listedLabel, first, last);
+        table["label"] = title;
+        // PX files' DESCRIPTION is their title as well, which PxWebApi gives as the label then.
+        if (Text(listed, "description")?.Trim() is { Length: > 0 } description
+            && !description.Equals(listedLabel.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !description.Equals(title, StringComparison.OrdinalIgnoreCase))
+            table["description"] = description;
+        var extra = extras.GetValueOrDefault(id);
+        if (extra?.SemanticDescription is { } semantic)
+            table["semantic_description"] = semantic;
         table["updated"] = Text(listed, "updated")?.TrimEnd('Z');
-        table["visninger"] = viewCounts.GetValueOrDefault(id);
+        table["visninger"] = extra?.Views ?? 0;
         table["starttidspunkt"] = first;
         table["sluttidspunkt"] = last;
         if (words.TimeScales.GetValueOrDefault(Text(listed, "timeUnit") ?? string.Empty) is { } timeScale)
