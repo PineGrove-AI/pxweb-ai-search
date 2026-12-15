@@ -1,5 +1,6 @@
 # A release on a tag such as v1.2.3: builds search-api and the configured PxWebApi, publishes them on ghcr.io,
-# pins both in deploy/docker-compose.yml and attaches deploy/ to the GitHub release as a zip.
+# pins them in compose.yml (the plugin) and demo-stack/deploy/docker-compose.yml (the demo stack), and attaches
+# two zips to the GitHub release: the demo stack, which includes the plugin's compose file, and the plugin alone.
 #
 # New packages are private. The zip can only be made once every image in it can be downloaded without a
 # login ("Check the images"), so for the first release: check the two images, make them public, and run
@@ -27,7 +28,7 @@ jobs:
           - name: pxweb-ai-search-api
             dockerfile: src/PxWebAiSearch.Api/Dockerfile
           - name: pxweb-ai-search-pxwebapi
-            dockerfile: pxwebapi/Dockerfile
+            dockerfile: demo-stack/pxwebapi/Dockerfile
     steps:
       - name: Check the tag
         run: |
@@ -62,7 +63,7 @@ jobs:
             ${{ env.REGISTRY }}/${{ matrix.name }}:${{ github.ref_name }}
             ${{ env.REGISTRY }}/${{ matrix.name }}:${{ github.sha }}
 
-      # The digest for all platforms, for deploy/docker-compose.yml.
+      # The digest for all platforms, for demo-stack/deploy/docker-compose.yml.
       - name: Record the digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -80,6 +81,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      # Every compose file with images in it.
+      COMPOSE_FILES: compose.yml demo-stack/deploy/docker-compose.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -94,8 +98,8 @@ jobs:
           for file in digest-*.txt; do
             read -r NAME DIGEST < "$file"
             export NAME DIGEST
-            perl -i -pe 's{^(\s+image: \$\{GHCR:-ghcr\.io\}/pinegrove-ai/\Q$ENV{NAME}\E):\S+.*$}{$1:$ENV{GITHUB_REF_NAME}\@$ENV{DIGEST} # source: $ENV{GITHUB_REPOSITORY} $ENV{GITHUB_SHA}}' deploy/docker-compose.yml
-            grep -q "/pinegrove-ai/$NAME:$GITHUB_REF_NAME@$DIGEST " deploy/docker-compose.yml || { echo "$NAME isn't in deploy/docker-compose.yml" >&2; exit 1; }
+            perl -i -pe 's{^(\s+image: \$\{GHCR:-ghcr\.io\}/pinegrove-ai/\Q$ENV{NAME}\E):\S+.*$}{$1:$ENV{GITHUB_REF_NAME}\@$ENV{DIGEST} # source: $ENV{GITHUB_REPOSITORY} $ENV{GITHUB_SHA}}' $COMPOSE_FILES
+            cat $COMPOSE_FILES | grep -q "/pinegrove-ai/$NAME:$GITHUB_REF_NAME@$DIGEST " || { echo "$NAME isn't in $COMPOSE_FILES" >&2; exit 1; }
           done
 
       # Whoever runs the zip downloads every image without a login, for linux/amd64 and linux/arm64. By digest
@@ -105,7 +109,7 @@ jobs:
         run: |
           echo '{}' > "$RUNNER_TEMP/config.json"
           failed=0
-          for image in $(sed -nE 's/^ +image: ([^ ]+).*/\1/p' deploy/docker-compose.yml |
+          for image in $(sed -nE 's/^ +image: ([^ ]+).*/\1/p' $COMPOSE_FILES |
               sed -e 's/${GHCR:-ghcr.io}/ghcr.io/' -e 's/${DOCKER_HUB:-docker.io}/docker.io/' | sort -u); do
             if [[ $image =~ ^[^:@\$]+:[^:@]+@sha256:[0-9a-f]{64}$ ]] &&
               docker --config "$RUNNER_TEMP" manifest inspect --verbose "${image%%:*}@${image#*@}" |
@@ -120,33 +124,66 @@ jobs:
           done
           exit $failed
 
-      - name: Make the zip
+      # The demo stack's folder, with the plugin's compose file and its files next to docker-compose.yml as
+      # ai-search.yml, litellm/ and setup/ (in the repo they are at its root), and the plugin alone.
+      - name: Make the zips
         run: |
+          images() {
+            sed -nE 's/^ +image: //p' "$@" | sort -u | sed -e 's/${GHCR:-ghcr.io}/ghcr.io/' -e 's/${DOCKER_HUB:-docker.io}/docker.io/'
+          }
+
           name="pxweb-ai-search-$GITHUB_REF_NAME"
-          cp -R deploy "$name"
-          cp LICENSE NOTICE "$name/"
+          cp -R demo-stack/deploy "$name"
+          cp compose.yml "$name/ai-search.yml"
+          cp -R litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$name/"
+          sed -i 's|^\(  - path: \[\)\.\./\.\./compose\.yml,|\1ai-search.yml,|' "$name/docker-compose.yml"
+          grep -q '^  - path: \[ai-search.yml, ai-search.override.yml\]$' "$name/docker-compose.yml" ||
+            { echo "The include in $name/docker-compose.yml wasn't changed" >&2; exit 1; }
           {
             echo "$name, made from $GITHUB_REPOSITORY $GITHUB_SHA"
             echo
             echo "Images, and where the source of our public ones is:"
-            sed -nE 's/^ +image: //p' deploy/docker-compose.yml | sort -u | sed -e 's/${GHCR:-ghcr.io}/ghcr.io/' -e 's/${DOCKER_HUB:-docker.io}/docker.io/'
+            images "$name/docker-compose.yml" "$name/ai-search.yml"
           } > "$name/VERSION.txt"
+
+          plugin="pxweb-ai-search-plugin-$GITHUB_REF_NAME"
+          mkdir "$plugin"
+          cp -R compose.yml .env.example litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$plugin/"
+          {
+            echo "$plugin, made from $GITHUB_REPOSITORY $GITHUB_SHA"
+            echo
+            echo "How to run it: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/src/PxWebAiSearch.Api/README.md"
+            echo
+            echo "Images, and where the source of our public ones is:"
+            images "$plugin/compose.yml"
+          } > "$plugin/VERSION.txt"
+
+          # Both read without errors, with the secrets they require.
+          export LITELLM_MASTER_KEY=x KB_DB_PASSWORD=x KB_STORAGE_ACCESS_KEY=x KB_STORAGE_SECRET_KEY=x PXWEBAPI_ADMIN_KEY=x REINDEX_KEY=x
+          for folder in "$name" "$plugin"; do
+            cp "$folder/.env.example" "$folder/.env"
+            (cd "$folder" && docker compose --profile setup config -q)
+            rm "$folder/.env"
+          done
+
           zip -r -q "$name.zip" "$name"
+          zip -r -q "$plugin.zip" "$plugin"
 
       - name: Make the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          asset="pxweb-ai-search-$GITHUB_REF_NAME.zip"
+          assets=("pxweb-ai-search-$GITHUB_REF_NAME.zip" "pxweb-ai-search-plugin-$GITHUB_REF_NAME.zip")
           {
-            echo "Unzip $asset and run setup.cmd (Windows) or setup.sh (Linux): README.md in the zip. Docker downloads every image."
+            echo "- **${assets[0]}**: PxWeb with AI search. Unzip it and run setup.cmd (Windows) or setup.sh (Linux): README.md in the zip."
+            echo "- **${assets[1]}**: the AI search plugin alone, for a PxWebApi of your own: VERSION.txt in the zip says where its README is."
             echo
-            echo "Images:"
+            echo "Docker downloads every image. Images:"
             echo
-            sed -nE 's/^ +image: \$\{(GHCR|DOCKER_HUB):-([^}]+)\}\/([^ ]+).*/- `\2\/\3`/p' deploy/docker-compose.yml | sort -u
+            sed -nE 's/^ +image: \$\{(GHCR|DOCKER_HUB):-([^}]+)\}\/([^ ]+).*/- `\2\/\3`/p' $COMPOSE_FILES | sort -u
           } > notes.md
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$asset" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$asset" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
           fi

@@ -1,4 +1,4 @@
-"""A stand-in for OpenAI's API, to test the stack's OpenAI path without a key (dev/README.md).
+"""A stand-in for OpenAI's API, to test the stack's OpenAI path without a key (demo-stack/dev/README.md).
 
 Answers /v1/embeddings and /v1/chat/completions the way OpenAI does, and prints one JSON line per
 request with what the router actually sent (model, dimensions, the request's fields), so a test can

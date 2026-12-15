@@ -1,6 +1,6 @@
-# Test override: the stack with MODELS=gateway, against a gateway that serves its own models (dev/README.md):
+# Test override: the stack with MODELS=gateway, against a gateway that serves its own models (demo-stack/dev/README.md):
 #   the stack's litellm --> gateway (LiteLLM with vLLM routes) --> mock-vllm (mock_openai.py as vLLM)
-# Add it to COMPOSE_FILE in deploy/.env, with MODELS=gateway, GATEWAY_URL=http://gateway:4000/v1 and
+# Add it to COMPOSE_FILE in demo-stack/deploy/.env, with MODELS=gateway, GATEWAY_URL=http://gateway:4000/v1 and
 # GATEWAY_API_KEY=sk-gateway.
 # `docker compose logs mock-vllm` shows what reached the models.
 services:

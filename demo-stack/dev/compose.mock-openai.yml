@@ -1,5 +1,5 @@
-# Test override: the stack against mock_openai.py instead of OpenAI, so no key is needed (dev/README.md).
-# Add it to COMPOSE_FILE in deploy/.env, with OPENAI_BASE_URL=http://mock-openai:8000/v1 and any
+# Test override: the stack against mock_openai.py instead of OpenAI, so no key is needed (demo-stack/dev/README.md).
+# Add it to COMPOSE_FILE in demo-stack/deploy/.env, with OPENAI_BASE_URL=http://mock-openai:8000/v1 and any
 # OPENAI_API_KEY. `docker compose logs mock-openai` then shows what the router sent.
 services:
   mock-openai:

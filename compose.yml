@@ -1,80 +1,19 @@
-# Docker names the data's volumes after it (COMPOSE_PROJECT_NAME in .env overrides it).
-name: pxweb-ai-search
+# Docker names the data's volumes after it (COMPOSE_PROJECT_NAME in .env overrides it). Included in the demo
+# stack, its volumes are named after the demo stack instead.
+name: pxweb-ai-search-plugin
 
-# PxWeb with AI search. Start it with setup.cmd (Windows) or setup.sh (Linux): README.md.
+# AI search for PxWeb: search-api, the plugin PxWebApi forwards AI searches to, with the model router and the
+# knowledge base it needs (src/PxWebAiSearch.Api/README.md). PxWebApi isn't here: PXWEBAPI_URL names it.
 #
-#   browser, /reindex --> pxweb-web (PxWeb, :8080) --> pxweb-api (PxWebApi) --AI search--> search-api
-#                                                         |                                 |      |
-#                         PX files in px/, or your <------+        OpenAI or your <-- litellm    kb-api
-#                         CNMM database                            own models                      |
-#                                                                                  kb-postgres, kb-seaweedfs
+#   PxWebApi --/plugins/ai-search/--> search-api --> litellm --> OpenAI or your own models
+#      ^                                 |    |
+#      +------- reads the tables --------+    +--> kb-api --> kb-postgres, kb-seaweedfs
 #
-# Only PxWeb's port can be opened to other machines (WEB_BIND). The others are on 127.0.0.1, and must
-# stay there: the knowledge base has no sign-in. Settings and secrets are in .env, which setup makes
-# from .env.example. setup downloads the images that are missing.
+# Settings and secrets are in .env, from .env.example. The demo stack (demo-stack/deploy/docker-compose.yml)
+# includes this file, with its own .env. Only search-api's port is published, on SEARCH_API_BIND: the
+# knowledge base has no sign-in.
 
 services:
-  # --- PxWeb -----------------------------------------------------------------------------------
-
-  # PxWeb 2, with a search mode toggle: keyword search or AI search. Its languages are PxWebApi's.
-  pxweb-web:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pxweb2:pinegrove-2.15.0.1@sha256:2b17ab0635d84f0fb9f6bd6756d87db04a2ff0bf11d7ff91ab83b4c2e72c4ba0 # source: PineGrove-AI/PxWeb2 0e29711eef78380c85df6889c21e51c4c6e706c3
-    restart: unless-stopped
-    ports:
-      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
-    volumes:
-      - ./pxweb/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./pxweb/config.js:/usr/share/nginx/html/config/config.js:ro
-      - ./pxweb/translation.json:/usr/share/nginx/html/locales/da/translation.json:ro
-      - ./pxweb/content.json:/usr/share/nginx/html/content/da/content.json:ro
-    depends_on:
-      pxweb-api:
-        condition: service_healthy
-
-  # PxWebApi, with AI search as a plugin it forwards to search-api. DATA_SOURCE says what it serves: the
-  # PX files in px/, or a CNMM database.
-  pxweb-api:
-    image: ${GHCR:-ghcr.io}/pinegrove-ai/pxweb-ai-search-pxwebapi:unpublished
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      AdminProtection__AdminKey: ${PXWEBAPI_ADMIN_KEY:?PXWEBAPI_ADMIN_KEY is required}
-      PxApiConfiguration__BaseURL: ${PUBLIC_URL:-http://localhost:8080}
-      # false: PxWeb exactly as without AI search (no search mode toggle).
-      Plugins__0__Enabled: ${AI_SEARCH_ENABLED:-true}
-      LANGUAGES: ${LANGUAGES:-da:Dansk}
-      DATA_SOURCE: ${DATA_SOURCE:-PX}
-      CNMM_HOST: ${CNMM_HOST:-}
-      CNMM_PORT: ${CNMM_PORT:-5432}
-      CNMM_DATABASE: ${CNMM_DATABASE:-cnmm}
-      CNMM_SCHEMA: ${CNMM_SCHEMA:-cnmm}
-      CNMM_USER: ${CNMM_USER:-pxweb}
-      CNMM_PASSWORD: ${CNMM_PASSWORD:-}
-      CNMM_VERSION: ${CNMM_VERSION:-2.4}
-      CNMM_LANGUAGE_SUFFIXES: ${CNMM_LANGUAGE_SUFFIXES:-}
-      CNMM_CONNECTION_SECONDS: ${CNMM_CONNECTION_SECONDS:-5}
-      CNMM_OPTIONS: ${CNMM_OPTIONS:-}
-      # Not in px/: a search index on a Windows folder is slow. It is built again at every start.
-      LuceneConfiguration__IndexDirectory: SearchIndex/
-      # search-api may call the admin API too, with the key, from Docker's own addresses (also as
-      # PxWebApi sees them, IPv4 inside IPv6).
-      AdminProtection__IpWhitelist__3: 172.16.0.0/12
-      AdminProtection__IpWhitelist__4: 192.168.0.0/16
-      AdminProtection__IpWhitelist__5: 10.0.0.0/8
-      AdminProtection__IpWhitelist__6: ::ffff:172.16.0.0/108
-      AdminProtection__IpWhitelist__7: ::ffff:192.168.0.0/112
-      AdminProtection__IpWhitelist__8: ::ffff:10.0.0.0/104
-    volumes:
-      - ./px:/app/wwwroot/Database
-    # Healthy once PxWebApi has built its search index (a few minutes, or more with a large database).
-    healthcheck:
-      test: ["CMD-SHELL", "test -f /tmp/pxweb-ready && curl -fsS -o /dev/null http://localhost:8080/healthz/ready"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 60m
-      start_interval: 2s
-
   # --- AI search -------------------------------------------------------------------------------
 
   # Question -> search intent (chat model) -> knowledge base -> table codes.
@@ -91,17 +30,24 @@ services:
       # Both made by setup in the knowledge base on the first start.
       KB_API_KEY: ${KB_API_KEY:-}
       KB_FOLDER_ID: ${KB_FOLDER_ID:-}
-      # Everything AI search knows about the tables comes from PxWebApi, whatever it reads them from.
-      PXWEBAPI_URL: "http://pxweb-api:8080/api/v2"
-      PXWEBAPI_ADMIN_KEY: ${PXWEBAPI_ADMIN_KEY:?PXWEBAPI_ADMIN_KEY is required}
+      # Everything AI search knows about the tables comes from PxWebApi, whatever it reads them from: its
+      # address with its path, such as https://pxweb.example.org/api/v2. search-api doesn't start without it.
+      # Not required here, so the demo stack can set it (demo-stack/deploy/ai-search.override.yml).
+      PXWEBAPI_URL: ${PXWEBAPI_URL:-}
+      # PxWebApi's admin key, for /api/reindex to rebuild PxWebApi's keyword index too. Empty: AI search only.
+      PXWEBAPI_ADMIN_KEY: ${PXWEBAPI_ADMIN_KEY:-}
       REINDEX_KEY: ${REINDEX_KEY:?REINDEX_KEY is required}
       # The model's name in test results (GET /health).
       MODEL_LABEL: ${MODEL_LABEL:-${MODELS:-openai}}
-      # true: search and health through PxWeb's address too, for the search eval harness (README.md, "Testing").
+      # true: search and health through PxWeb's address too, for the search eval harness (in the demo stack).
       SEARCH_TEST_ROUTES: ${SEARCH_TEST_ROUTES:-false}
       Indexing__CheckEveryMinutes: ${INDEX_CHECK_EVERY_MINUTES:-5}
       # Longer than CNMM_CONNECTION_SECONDS.
       Indexing__SettleSeconds: ${INDEX_SETTLE_SECONDS:-10}
+    # Where PxWebApi reaches it: the plugin's Url in PxWebApi's appsettings.json is
+    # http://<this machine>:<SEARCH_API_PORT>/api/pxweb/. 127.0.0.1: only this machine.
+    ports:
+      - "${SEARCH_API_BIND:-127.0.0.1}:${SEARCH_API_PORT:-5300}:5300"
     volumes:
       # How often each table is viewed (table-views.csv), which search favours.
       - ./catalogue:/App/Catalogue:ro
@@ -138,7 +84,7 @@ services:
       GATEWAY_CHAT_MODEL: ${GATEWAY_CHAT_MODEL:-chat}
       GATEWAY_EMBEDDING_MODEL: ${GATEWAY_EMBEDDING_MODEL:-embedding}
       GATEWAY_RERANK_MODEL: ${GATEWAY_RERANK_MODEL:-rerank}
-    # Behind a web proxy, or one that inspects TLS: README.md, "Behind a web proxy".
+    # Behind a web proxy, or one that inspects TLS: demo-stack/deploy/README.md, "Behind a web proxy".
     healthcheck:
       test:
         [
@@ -238,7 +184,8 @@ services:
       litellm:
         condition: service_healthy
 
-  # The knowledge base's web app: browse the catalogue it has read (README.md, "Other apps").
+  # The knowledge base's web app: browse the catalogue it has read (no port of its own: see the demo stack's
+  # README, "Other apps").
   kb-web:
     image: ${GHCR:-ghcr.io}/pinegrove-ai/pinegrove-app-knowledge-base-web:v0.53.2@sha256:0883c7824b300f91ed087ab5ba85a5bb105884a6647147635c21e9a5f40310ef # source: PineGrove-AI/knowledge-base v0.53.2
     restart: unless-stopped
@@ -252,8 +199,9 @@ services:
 
   # --- First start -----------------------------------------------------------------------------
 
-  # Not a service: setup runs it (docker compose run --rm setup ...) to make the knowledge base's
-  # folder and API key, index the tables and try a search. setup/setup.py, on the router's image.
+  # Not a service: run it (docker compose run --rm setup ...) to make the knowledge base's folder and API
+  # key, index the tables and try a search. setup/setup.py, on the router's image. The demo stack's setup
+  # scripts run it for you.
   setup:
     image: ${GHCR:-ghcr.io}/berriai/litellm:v1.98.0@sha256:20b5044b619055374061a6d5b7b08754cad75aeabbf82ddf4f69cc0cf80ddaf4
     profiles: ["setup"]

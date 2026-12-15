@@ -272,8 +272,8 @@ To restore it on a new machine:
 ## Images
 
 There are no images in this folder. Docker downloads them from public registries, without a login, for linux/amd64
-or linux/arm64 (such as Apple Silicon). `docker-compose.yml` names each one with its version and digest, so it is
-always exactly the same image. They are also listed in `VERSION.txt`. The machine must be able to reach:
+or linux/arm64 (such as Apple Silicon). `docker-compose.yml` and `ai-search.yml` name each one with its version and
+digest, so it is always exactly the same image. They are also listed in `VERSION.txt`. The machine must be able to reach:
 
 | For | Servers |
 |---|---|
@@ -301,7 +301,7 @@ DOCKER_HUB=registry.example.internal/docker-hub
   linux/amd64 has another digest, and can't be downloaded. `docker pull`, `tag` and `push` may change it too: use a
   tool that copies the whole image. A registry that fetches images from the public ones (a pull-through cache)
   normally keeps the digest.
-- Images you build yourself have other digests: change their lines in `docker-compose.yml`.
+- Images you build yourself have other digests: change their lines in `docker-compose.yml` or `ai-search.yml`.
 - If the registry needs a login, run `docker login` before setup.
 
 This hasn't been tested with a real registry.
@@ -367,6 +367,7 @@ The services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `k
 |---|---|
 | `setup` | Starts everything and sets it up. `setup reindex` restarts PxWebApi and updates search. |
 | `docker-compose.yml`, `.env.example` | What runs, and the settings `.env` starts from. |
+| `ai-search.yml`, `ai-search.override.yml` | AI search: the plugin's own compose file, which `docker-compose.yml` includes, and what this stack changes in it. |
 | `px/` | Your PX files. Only `README.txt` is there at first. |
 | `litellm/` | The models: `openai.yaml` and `gateway.yaml`. |
 | `pxweb/` | PxWeb's and its web server's settings, and Danish texts. |

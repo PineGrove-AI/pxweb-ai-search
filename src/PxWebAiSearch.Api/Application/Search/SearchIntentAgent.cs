@@ -45,7 +45,7 @@ internal sealed record GeneralSearchIntent(
 /// </summary>
 public sealed class SearchIntentAgentDefinition
 {
-    /// <summary>The LiteLLM model name (deploy/litellm/).</summary>
+    /// <summary>The LiteLLM model name (litellm/).</summary>
     public string Model { get; set; } = "search-intent";
     /// <summary>
     /// The system prompts' folder, relative to the app's content root: <c>search-intent.{language}.md</c>

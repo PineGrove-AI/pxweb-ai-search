@@ -2,7 +2,7 @@
 # no code of ours in it: AI search is a plugin PxWebApi forwards to over HTTP, search-api's /api/pxweb/,
 # enabled by the Plugins section of appsettings.json.
 #
-# The config in pxwebapi/ is built in. There are no tables in it: the stack mounts its PX files at
+# The config in demo-stack/pxwebapi/ is built in. There are no tables in it: the stack mounts its PX files at
 # /app/wwwroot/Database, where PxWebApi also writes its menu, or uses a CNMM database.
 #
 # The base is the fork's published image, a release of its pinegrove branch: plugins, and CNMM databases in
@@ -11,7 +11,7 @@ ARG PXWEBAPI_IMAGE=ghcr.io/pinegrove-ai/pxwebapi:pinegrove-2.8.0.1@sha256:7abd9b
 
 FROM ${PXWEBAPI_IMAGE}
 # start.sh builds PxWebApi's menu and search index before the container reports healthy (see
-# deploy/docker-compose.yml); it uses curl, which the image doesn't have. The image's own sample database
+# demo-stack/deploy/docker-compose.yml); it uses curl, which the image doesn't have. The image's own sample database
 # (Swedish tables) is taken out. PxWebApi writes its menu into the database folder, its search index there or
 # into SearchIndex, and its admin controllers' state into ControllerStates.
 USER root
@@ -20,8 +20,8 @@ RUN apk add --no-cache curl \
     && mkdir -p /app/wwwroot/Database /app/wwwroot/SearchIndex \
     && chown "$APP_UID" /app/wwwroot/ControllerStates /app/wwwroot/Database /app/wwwroot/SearchIndex
 USER $APP_UID
-COPY --chmod=755 pxwebapi/start.sh /app/start.sh
+COPY --chmod=755 demo-stack/pxwebapi/start.sh /app/start.sh
 # start.sh writes SqlDb.config from the CNMM_* settings.
-COPY --chown=$APP_UID pxwebapi/SqlDb.config /app/
-COPY pxwebapi/appsettings.json /app/
+COPY --chown=$APP_UID demo-stack/pxwebapi/SqlDb.config /app/
+COPY demo-stack/pxwebapi/appsettings.json /app/
 ENTRYPOINT ["/app/start.sh"]
