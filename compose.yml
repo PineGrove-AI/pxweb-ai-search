@@ -9,7 +9,7 @@ name: pxweb-ai-search-plugin
 #      ^                                 |    |
 #      +------- reads the tables --------+    +--> kb-api --> kb-postgres, kb-seaweedfs
 #
-# Settings and secrets are in .env, from .env.example. The demo stack (demo-stack/deploy/docker-compose.yml)
+# Settings and secrets are in .env, from .env.example. The demo stack (demo-stack/docker-compose.yml)
 # includes this file, with its own .env. Only search-api's port is published, on SEARCH_API_BIND: the
 # knowledge base has no sign-in.
 
@@ -32,7 +32,7 @@ services:
       KB_FOLDER_ID: ${KB_FOLDER_ID:-}
       # Everything AI search knows about the tables comes from PxWebApi, whatever it reads them from: its
       # address with its path, such as https://pxweb.example.org/api/v2. search-api doesn't start without it.
-      # Not required here, so the demo stack can set it (demo-stack/deploy/ai-search.override.yml).
+      # Not required here, so the demo stack can set it (demo-stack/ai-search.override.yml).
       PXWEBAPI_URL: ${PXWEBAPI_URL:-}
       # PxWebApi's admin key, for /api/reindex to rebuild PxWebApi's keyword index too. Empty: AI search only.
       PXWEBAPI_ADMIN_KEY: ${PXWEBAPI_ADMIN_KEY:-}
@@ -84,7 +84,7 @@ services:
       GATEWAY_CHAT_MODEL: ${GATEWAY_CHAT_MODEL:-chat}
       GATEWAY_EMBEDDING_MODEL: ${GATEWAY_EMBEDDING_MODEL:-embedding}
       GATEWAY_RERANK_MODEL: ${GATEWAY_RERANK_MODEL:-rerank}
-    # Behind a web proxy, or one that inspects TLS: demo-stack/deploy/README.md, "Behind a web proxy".
+    # Behind a web proxy, or one that inspects TLS: demo-stack/README.md, "Behind a web proxy".
     healthcheck:
       test:
         [

@@ -1,5 +1,5 @@
 # A CNMM database to test with (demo-stack/dev/README.md): made-up tables in cnmm, and another release in cnmm_next to swap to.
-# Add it to COMPOSE_FILE in demo-stack/deploy/.env, with the CNMM lines in demo-stack/dev/.env.example. Paths are relative to demo-stack/deploy/.
+# Add it to COMPOSE_FILE in demo-stack/.env, with the CNMM lines in demo-stack/dev/.env.example. Paths are relative to demo-stack/.
 services:
   cnmm:
     image: ${DOCKER_HUB:-docker.io}/pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
@@ -8,8 +8,8 @@ services:
     ports: ["127.0.0.1:5434:5432"]
     volumes:
       - cnmmdata:/var/lib/postgresql/data
-      - ../dev/cnmm:/cnmm:ro
-      - ../dev/cnmm/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./dev/cnmm:/cnmm:ro
+      - ./dev/cnmm/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       # Over TCP, which only answers once the first start has loaded everything.
       test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -d cnmm -qAtc 'select 1'"]

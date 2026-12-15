@@ -11,7 +11,7 @@ ARG PXWEBAPI_IMAGE=ghcr.io/pinegrove-ai/pxwebapi:pinegrove-2.8.0.1@sha256:7abd9b
 
 FROM ${PXWEBAPI_IMAGE}
 # start.sh builds PxWebApi's menu and search index before the container reports healthy (see
-# demo-stack/deploy/docker-compose.yml); it uses curl, which the image doesn't have. The image's own sample database
+# demo-stack/docker-compose.yml); it uses curl, which the image doesn't have. The image's own sample database
 # (Swedish tables) is taken out. PxWebApi writes its menu into the database folder, its search index there or
 # into SearchIndex, and its admin controllers' state into ControllerStates.
 USER root

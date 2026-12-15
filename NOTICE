@@ -3,10 +3,10 @@ Copyright 2026 Pinegrove ApS
 
 Licensed under the Apache License, Version 2.0 (LICENSE).
 
-demo-stack/pxwebapi/ and demo-stack/deploy/pxweb/ started from the docker/ folder of PxTools/PxWebApi
+demo-stack/pxwebapi/ and demo-stack/pxweb/ started from the docker/ folder of PxTools/PxWebApi
 (https://github.com/PxTools/PxWebApi), also under the Apache License, Version 2.0.
 
-The images compose.yml and the demo stack in demo-stack/deploy/ download are under their own licences: PxWeb 2,
+The images compose.yml and the demo stack in demo-stack/ download are under their own licences: PxWeb 2,
 PxWebApi and the packages they are built with under the Apache License, Version 2.0; LiteLLM, PostgreSQL with
 pgvector and SeaweedFS under their projects' licences; and PineGrove's knowledge base under the terms in
 LICENSE-knowledge-base.txt.

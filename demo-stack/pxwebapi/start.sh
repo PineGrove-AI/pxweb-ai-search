@@ -1,7 +1,7 @@
 #!/bin/sh
 # The pxweb-api container's entry point: starts PxWebApi, then builds its menu (PX files only: a CNMM
 # database has its own) and search index, one after the other, and only then marks the container ready. The
-# healthcheck in demo-stack/deploy/docker-compose.yml wants READY_FILE as well as /healthz/ready, so services that wait
+# healthcheck in demo-stack/docker-compose.yml wants READY_FILE as well as /healthz/ready, so services that wait
 # for pxweb-api to be healthy get an API with tables in it.
 #
 # The admin endpoints only queue a build (202). Each build is followed on its GET endpoint until a run

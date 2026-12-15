@@ -1,6 +1,6 @@
 # Shell scripts run in Linux containers: LF, also in a Windows checkout (Git for Windows' autocrlf
 # would otherwise give them CRLF, and #!/bin/sh^M does not run).
 *.sh text eol=lf
-# Windows scripts (demo-stack/deploy/): CRLF, which cmd.exe needs for labels.
+# Windows scripts (demo-stack/): CRLF, which cmd.exe needs for labels.
 *.cmd text eol=crlf
 *.ps1 text eol=crlf

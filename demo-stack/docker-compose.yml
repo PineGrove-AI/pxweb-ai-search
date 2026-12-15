@@ -17,7 +17,7 @@ name: pxweb-ai-search
 # here with this folder's .env. ai-search.override.yml adds what the demo stack needs: PxWebApi's address,
 # and no port of search-api's own.
 include:
-  - path: [../../compose.yml, ai-search.override.yml]
+  - path: [../compose.yml, ai-search.override.yml]
     env_file: .env
 
 services:

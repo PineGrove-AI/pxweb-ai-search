@@ -1,5 +1,5 @@
 # Test override: the stack against mock_openai.py instead of OpenAI, so no key is needed (demo-stack/dev/README.md).
-# Add it to COMPOSE_FILE in demo-stack/deploy/.env, with OPENAI_BASE_URL=http://mock-openai:8000/v1 and any
+# Add it to COMPOSE_FILE in demo-stack/.env, with OPENAI_BASE_URL=http://mock-openai:8000/v1 and any
 # OPENAI_API_KEY. `docker compose logs mock-openai` then shows what the router sent.
 services:
   mock-openai:
@@ -13,7 +13,7 @@ services:
       # 1: the 429s carry no Retry-After, so the router's own backoff decides how long to wait.
       MOCK_NO_RETRY_AFTER: ${MOCK_NO_RETRY_AFTER:-}
     volumes:
-      - ../dev/mock_openai.py:/mock/mock_openai.py:ro
+      - ./dev/mock_openai.py:/mock/mock_openai.py:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/models')"]
       interval: 2s

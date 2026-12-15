@@ -31,7 +31,7 @@ each change offered upstream. Once merged, the demo stack can go, and search-api
 
 | You want to | Read |
 |---|---|
-| Try it, or run it for real, with PxWeb | [demo-stack/deploy/](demo-stack/deploy/README.md), or download `pxweb-ai-search-<version>.zip` from the [releases](https://github.com/PineGrove-AI/pxweb-ai-search/releases) |
+| Try it, or run it for real, with PxWeb | [demo-stack/](demo-stack/README.md), or download `pxweb-ai-search-<version>.zip` from the [releases](https://github.com/PineGrove-AI/pxweb-ai-search/releases) |
 | Run the plugin next to your own PxWebApi | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md#running-the-plugin) (`pxweb-ai-search-plugin-<version>.zip`) |
 | Understand or change how search works | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md) |
 | Develop: run from source, test, release | [demo-stack/dev/](demo-stack/dev/README.md) |
