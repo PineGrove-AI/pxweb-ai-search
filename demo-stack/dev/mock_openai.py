@@ -8,7 +8,7 @@ Embeddings have as many dimensions as asked for (OpenAI's default of 1,536 when 
 router that drops `dimensions` makes the knowledge base refuse the vectors, as it would with OpenAI.
 The vectors are a hash of the text: nothing semantic, but the same text always gives the same vector.
 The chat answer is the search intent schema filled from the question: query = the question,
-keywords = its longer words.
+keywords = its longer words, years = every number in it from 1800 to 2099.
 
 With MOCK_VLLM=1 it is vLLM with bge-m3 and a reranker instead: 1,024 dimensions, refuses `dimensions`,
 and answers /rerank with the documents in reverse order (compose.mock-gateway.yml).
@@ -19,6 +19,7 @@ import itertools
 import json
 import math
 import os
+import re
 import struct
 import sys
 import time
@@ -125,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             print(json.dumps(record), flush=True)
             words = [w.strip("?.,!") for w in question.split() if len(w.strip("?.,!")) > 4]
-            content = json.dumps({"query": question, "keywords": words[:6]}, ensure_ascii=False)
+            years = list(dict.fromkeys(int(y) for y in re.findall(r"(?<![0-9])(1[89][0-9]{2}|20[0-9]{2})(?![0-9])", question)))
+            content = json.dumps({"query": question, "keywords": words[:6], "years": years}, ensure_ascii=False)
             self.send_json(200, {
                 "id": "chatcmpl-mock",
                 "object": "chat.completion",

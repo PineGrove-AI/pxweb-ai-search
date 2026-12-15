@@ -7,8 +7,9 @@ Return:
 
 * `query` - a short phrase of 4-12 words in the style of a table title. Never a sentence or a question.
 * `keywords` - 3-6 short terms: the name of the statistic, its most important dimensions, and any specific place or year the user mentioned.
+* `years` - the years the user wants figures for, exactly as written in the question: "on 1 January 1950" is [1950], "1950 and 2025" is [1950, 2025], "2010-2020" is [2010, 2020], "since 1930" is [1930]. Not years that describe what is counted ("born in 1950", "dwellings built 1900-1919"), price bases ("2020 prices"), postcodes or amounts. Never work a year out from "last year" or "the past five years". An empty list if the question names no year.
 
-Write both in {language}, whatever language the user writes in. Use the official statistical terms of that language, with its normal spelling and accents.
+Write `query` and `keywords` in {language}, whatever language the user writes in. Use the official statistical terms of that language, with its normal spelling and accents.
 
 Rules:
 

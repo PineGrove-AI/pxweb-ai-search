@@ -26,10 +26,13 @@ public sealed class SearchIntentResponse
 {
     [Required] public string Query { get; init; } = string.Empty;
     [Required] public List<string> Keywords { get; init; } = [];
-    /// <summary>The breakdowns the question asks for, as the agent reads it. Informational: the search doesn't use it.</summary>
+    /// <summary>The breakdowns the question asks for, as the agent reads it, as codes (<c>municipality</c>,
+    /// <c>single_year_of_age</c>). Informational: the search doesn't use it.</summary>
     [Required] public List<string> Breakdowns { get; init; } = [];
-    /// <summary>månedlig, kvartalsvis or årlig, when the question says.</summary>
+    /// <summary>monthly, quarterly or annual, when the question says.</summary>
     public string? Frequency { get; init; }
+    /// <summary>The years the question asks for figures from: tables that can't cover them were moved down.</summary>
+    [Required] public List<int> Years { get; init; } = [];
 }
 
 public sealed class TableResponse
@@ -85,8 +88,9 @@ public class SearchEndpoint(SearchService search) : Endpoint<SearchRequest, Sear
             {
                 Query = result.Intent.Query,
                 Keywords = result.Intent.Keywords,
-                Breakdowns = result.Intent.Breakdowns ?? [],
-                Frequency = result.Intent.Frequency,
+                Breakdowns = (result.Intent.Breakdowns ?? []).ConvertAll(SearchIntent.NameOf),
+                Frequency = result.Intent.Frequency is { } frequency ? SearchIntent.NameOf(frequency) : null,
+                Years = result.Intent.Years ?? [],
             },
             Tables = result.Tables.ConvertAll(t => new TableResponse { Code = t.Code, Score = t.Score, Passage = t.Passage }),
         }, ct);

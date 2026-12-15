@@ -15,6 +15,15 @@ public sealed class SearchIntentAgentTests
     {
         Instructions = { ["da"] = "Find tabellen." },
         GeneralInstructions = "Find the table. Write in {language}.",
+        Fields =
+        {
+            ["da"] = new()
+            {
+                ["query"] = "En dansk titel.", ["keywords"] = "Termer.", ["breakdowns"] = "Opdelinger.", ["frequency"] = "Frekvens.",
+                ["years"] = "Årstal.",
+            },
+        },
+        GeneralFields = new() { ["query"] = "A title in {language}.", ["keywords"] = "Terms.", ["years"] = "Years." },
     };
 
     [TestMethod]
@@ -29,19 +38,32 @@ public sealed class SearchIntentAgentTests
         Assert.AreEqual("Find tabellen.", chat.LastMessages![0].Text);
         var schema = (chat.LastOptions?.ResponseFormat as ChatResponseFormatJson)?.Schema;
         Assert.IsNotNull(schema);
-        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "breakdowns", "frequency" },
+        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "breakdowns", "frequency", "years" },
             schema.Value.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray());
     }
 
     [TestMethod]
-    public async Task Breakdowns_pass_through_tidied_and_frequency_is_kept_to_the_three()
+    public async Task Breakdowns_and_frequency_are_kept_to_their_codes()
     {
-        var chat = new FakeChatClient("""{"query":"Befolkningen efter kommune","keywords":[],"breakdowns":[" Kommune","by","køn","",  "køn"],"frequency":"Årlig"}""");
+        var chat = new FakeChatClient("""{"query":"Befolkningen efter kommune","keywords":[],"breakdowns":["sex"," Municipality","by","",  "sex",7],"frequency":"Annual"}""");
 
         var intent = await new SearchIntentAgent(chat, Definition).GetIntentAsync("Kvinder i Aarhus i 2024?", "da", default);
 
-        CollectionAssert.AreEqual(new[] { "by", "kommune", "køn" }, intent.Breakdowns);
-        Assert.AreEqual("årlig", intent.Frequency);
+        CollectionAssert.AreEqual(new[] { Breakdown.Municipality, Breakdown.Sex }, intent.Breakdowns);
+        Assert.AreEqual(Frequency.Annual, intent.Frequency);
+        Assert.AreEqual("single_year_of_age", SearchIntent.NameOf(Breakdown.SingleYearOfAge));
+    }
+
+    [TestMethod]
+    public async Task Only_years_written_in_the_question_are_kept()
+    {
+        // 1960 is made up, 2025 is in the question twice, "1950" a string.
+        var chat = new FakeChatClient("""{"query":"Folketal","keywords":[],"years":[2025,1960,2025,"1950",1900]}""");
+
+        var intent = await new SearchIntentAgent(chat, Definition).GetIntentAsync(
+            "Population on 1 January 1950, 1900 and 2025 (2025 too)", "en", default);
+
+        CollectionAssert.AreEqual(new[] { 2025, 1900 }, intent.Years);
     }
 
     [TestMethod]
@@ -53,12 +75,17 @@ public sealed class SearchIntentAgentTests
 
         Assert.IsEmpty(intent.Breakdowns!);
         Assert.IsNull(intent.Frequency);
+        Assert.IsEmpty(intent.Years!);
     }
 
     [TestMethod]
-    public async Task An_answer_without_a_query_is_refused()
+    [DataRow("""{"query":"","keywords":[]}""", DisplayName = "an empty query")]
+    [DataRow("""{"keywords":["befolkning"]}""", DisplayName = "no query")]
+    [DataRow("""Befolkningen efter køn""", DisplayName = "not JSON")]
+    [DataRow("""["Befolkningen"]""", DisplayName = "not an object")]
+    public async Task An_answer_without_a_query_is_refused(string answer)
     {
-        var chat = new FakeChatClient("""{"query":"","keywords":[]}""");
+        var chat = new FakeChatClient(answer);
 
         await Assert.ThrowsExactlyAsync<SearchIntentException>(
             () => new SearchIntentAgent(chat, Definition).GetIntentAsync("?", "da", default));
@@ -116,8 +143,11 @@ public sealed class SearchIntentAgentTests
 
         Assert.AreEqual("Dân số theo tỉnh", intent.Query);
         Assert.AreEqual("Find the table. Write in Vietnamese.", chat.LastMessages![0].Text);
-        var schema = ((ChatResponseFormatJson)chat.LastOptions!.ResponseFormat!).Schema!.Value.ToString();
-        Assert.DoesNotContain("dansk", schema);
+        var schema = ((ChatResponseFormatJson)chat.LastOptions!.ResponseFormat!).Schema!.Value;
+        Assert.DoesNotContain("dansk", schema.ToString());
+        Assert.AreEqual("A title in Vietnamese.", schema.GetProperty("properties").GetProperty("query").GetProperty("description").GetString());
+        CollectionAssert.AreEquivalent(new[] { "query", "keywords", "years" },
+            schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray());
     }
 
     [TestMethod]
@@ -128,14 +158,32 @@ public sealed class SearchIntentAgentTests
 
         StringAssert.Contains(definition.InstructionsFor("da"), "Statistikbank");
         StringAssert.Contains(definition.InstructionsFor("da-DK"), "Statistikbank");
-        StringAssert.Contains(definition.InstructionsFor("vi"), "Write both in Vietnamese");
+        StringAssert.Contains(definition.InstructionsFor("vi"), "Write `query` and `keywords` in Vietnamese");
         Assert.DoesNotContain("{language}", definition.InstructionsFor("en"));
         Assert.IsFalse(definition.Instructions.ContainsKey("general"));
+        Assert.IsTrue(definition.FieldsFor("da-DK").ContainsKey("breakdowns"));
+        Assert.IsFalse(definition.FieldsFor("vi").ContainsKey("breakdowns"));
+        Assert.IsFalse(definition.Fields.ContainsKey("general"));
 
         var hash = definition.PromptHash;
         Assert.AreEqual(12, hash.Length);
         definition.Instructions["da"] += ".";
         Assert.AreNotEqual(hash, definition.PromptHash);
+        hash = definition.PromptHash;
+        definition.Fields["da"]["query"] += ".";
+        Assert.AreNotEqual(hash, definition.PromptHash);
+    }
+
+    [TestMethod]
+    [DataRow("""{"query":"q","keywords":"k","period":"p"}""", "no field \"period\"", DisplayName = "a field the intent doesn't have")]
+    [DataRow("""{"query":"q"}""", "needs the field \"keywords\"", DisplayName = "without a field every language needs")]
+    public void A_fields_file_is_checked_at_startup(string json, string error)
+    {
+        var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "search-intent.xx.fields.json");
+        File.WriteAllText(file, json);
+
+        var e = Assert.ThrowsExactly<InvalidOperationException>(() => SearchIntentAgentDefinition.ReadFields(file));
+        StringAssert.Contains(e.Message, error);
     }
 
     private static readonly Guid Catalogue = Guid.NewGuid();
