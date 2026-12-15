@@ -50,6 +50,9 @@ choices:
 | `AI_SEARCH_ENABLED` | `false`: PxWeb exactly as without AI search |
 | `GHCR`, `DOCKER_HUB` | Your own registry, instead of ghcr.io and Docker Hub |
 
+AI search can also read view counts and descriptions from `deploy/catalogue/table-metadata.json`
+([Table metadata](deploy/README.md#table-metadata)).
+
 Setup makes the secrets. After changing `.env`, run setup again: it updates the index if the data or the
 languages have changed, and embeds every table again if the embedding model has.
 

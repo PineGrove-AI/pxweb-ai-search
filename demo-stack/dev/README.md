@@ -80,6 +80,14 @@ docker compose run --rm setup reindex
 
 Run both again to swap back. The database is on `localhost:5434` (user `postgres`, password `dev`).
 
+To try [table metadata](../deploy/README.md#table-metadata) with it: from source, AI search reads `catalogue/` at
+the repo root, not `demo-stack/deploy/catalogue/`.
+
+```bash
+mkdir -p catalogue && cp demo-stack/dev/table-metadata.sample.json catalogue/table-metadata.json
+cd demo-stack/deploy && ./setup.sh reindex
+```
+
 For search quality, test against real tables: the 79 questions in the harness repo need Statistics Denmark's.
 
 ## Releasing
