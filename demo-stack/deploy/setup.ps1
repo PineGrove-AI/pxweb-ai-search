@@ -131,7 +131,7 @@ if ($Command -eq 'reindex') { Invoke-Reindex $Rest }
 # Connects from the stack's network as PxWebApi will, and says what is missing. psql from the knowledge base's
 # PostgreSQL image, which the stack has anyway.
 function Test-Cnmm([string]$DbHost, [string]$Port, [string]$Database, [string]$Schema, [string]$User, [string]$Password) {
-    # A database that is a service of this stack itself (such as dev/compose.cnmm.yml's) has to run first.
+    # A database that is a service of this stack itself (such as demo-stack/dev/compose.cnmm.yml's) has to run first.
     if (@(& docker compose config --services 2>$null) -contains $DbHost) {
         & docker compose up -d --wait --quiet-pull $DbHost *> $null
         if ($LASTEXITCODE -ne 0) { Write-Host "The service $DbHost did not start."; return $false }

@@ -62,7 +62,7 @@ reindex() {
 # says what is missing. psql from the knowledge base's PostgreSQL image, which the stack has anyway.
 check_cnmm() {
     local result tables temporary replica services
-    # A database that is a service of this stack itself (such as dev/compose.cnmm.yml's) has to run first.
+    # A database that is a service of this stack itself (such as demo-stack/dev/compose.cnmm.yml's) has to run first.
     # Not piped into grep -q, which stops reading early: with pipefail, that would count as a failure.
     services=$(docker compose config --services 2> /dev/null) || true
     if grep -qx "$1" <<< "$services"; then

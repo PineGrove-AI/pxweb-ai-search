@@ -10,12 +10,16 @@ __pycache__/
 # Statistics offices' exports, copied in by hand for local experiments: never committed.
 /data/
 
-# What deploy/ gets when it runs (setup, your tables and settings): only the folder's own files are tracked.
-/deploy/px/*
-!/deploy/px/README.txt
-/deploy/catalogue/
-/deploy/certs/
-/deploy/docker-compose.override.yml
-/deploy/.env.*
-!/deploy/.env.example
+# What the plugin's compose file (compose.yml) gets when it runs from the checkout.
+/catalogue/
+/compose.override.yml
+
+# What demo-stack/deploy/ gets when it runs (setup, your tables and settings): only the folder's own files are tracked.
+/demo-stack/deploy/px/*
+!/demo-stack/deploy/px/README.txt
+/demo-stack/deploy/catalogue/
+/demo-stack/deploy/certs/
+/demo-stack/deploy/docker-compose.override.yml
+/demo-stack/deploy/.env.*
+!/demo-stack/deploy/.env.example
 

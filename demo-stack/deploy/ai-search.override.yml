@@ -1,0 +1,8 @@
+# What the demo stack changes in the AI search plugin's compose file, which docker-compose.yml includes.
+services:
+  search-api:
+    environment:
+      # PxWebApi in this stack.
+      PXWEBAPI_URL: http://pxweb-api:8080/api/v2
+    # Only PxWeb's port is opened: PxWebApi and nginx reach search-api inside the stack.
+    ports: !reset []
