@@ -287,7 +287,7 @@ function Show-Menu {
 
 Write-Step 'Checking Docker'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Stop-Setup 'Docker was not found. Install Docker Desktop (README.md, "What the PC needs") and run this again.'
+    Stop-Setup 'Docker was not found. Install Docker Desktop (README.md, "What it needs") and run this again.'
 }
 $serverVersion = & docker info --format '{{.ServerVersion}}' 2>$null
 if ($LASTEXITCODE -ne 0 -or -not $serverVersion) {

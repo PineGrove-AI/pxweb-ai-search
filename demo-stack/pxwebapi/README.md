@@ -9,9 +9,8 @@ commit `11f77ba` (Apache License 2.0).
 
 - **`start.sh`**, the entry point: starts PxWebApi, builds its menu (PX files only) and search index, and only
   then marks the container ready, so services that wait for it get an API with tables.
-- **`appsettings.json`**: the `Plugins` section enables AI search. PxWebApi lists it in `/config` and forwards
-  `/plugins/ai-search/` to search-api's `/api/pxweb/`, with its label in each language and its `tableSearch`
-  capability.
+- **`appsettings.json`**: enables AI search in `Plugins` (explained in
+  [the search-api README](../../src/PxWebAiSearch.Api/README.md#running-the-plugin)), and the rate limits below.
 - **`License`** is the licence PxWebApi states for the data in `/config`: CC BY 4.0 here. Change it for yours.
 - **Rate limits** (`IpRateLimiting`, outside Development): 100 requests per endpoint per 10 s for each client,
   and 30 AI searches a minute. A rule's path leaves out `/api/v2`, PxWebApi's path base: AI search is
