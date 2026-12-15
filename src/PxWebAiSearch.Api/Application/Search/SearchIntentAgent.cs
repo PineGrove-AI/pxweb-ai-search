@@ -27,7 +27,7 @@ namespace PxWebAiSearch.Api.Application.Search;
 /// (prompt and schema otherwise the same) the expected table came first in 59% of eval questions instead of 66%.
 /// That was measured in Danish; the other languages' fields file doesn't ask for them.</para>
 /// <para><see cref="Years"/> are the years the question asks for figures from, which the search uses to move
-/// tables that can't cover them down (<see cref="TablePeriods.DemoteOutside"/>). Only those written in the question
+/// the tables that cover them first (<see cref="TablePeriods.Covering"/>). Only those written in the question
 /// are kept.</para>
 /// </remarks>
 public sealed record SearchIntent(

@@ -17,8 +17,10 @@ PxWeb (browser) --GET /plugins/ai-search/search?query=..-> PxWebApi --> search-a
    language's prompt ([Prompts/](Prompts/)).
 2. **Retrieval.** The knowledge base searches one record per table (title, subjects, descriptions, a digest of the
    values) with vectors and keywords, and reranks if it has a reranker.
-3. **Tables.** Table codes come back in that order, except that tables whose period can't cover a year named in the
-   question ("i 2025") move down.
+3. **Tables.** Table codes come back in that order. When the question names years ("i 2025"), the same search also
+   runs with the knowledge base filtering by each table's period, and the tables that cover those years go first:
+   those the search found, in its order, then those only the filtered search found. The model picks the years, so
+   this works in any language.
 
 **Indexing.** search-api reads every table from PxWebApi (`GET /tables` and each table's metadata, in each
 language), so PX files and CNMM work the same, and adds the optional [table metadata](#table-metadata). It builds

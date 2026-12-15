@@ -561,6 +561,8 @@ public sealed class IndexingTests
         Assert.AreEqual("kvartal", table["timescale"]!.GetValue<string>());
         Assert.AreEqual("2026-08-10T08:00:00", table["updated"]!.GetValue<string>());
         Assert.AreEqual("Antal", table["unit"]!.GetValue<string>());
+        Assert.AreEqual("2008-01-01", table["period_start"]!.GetValue<string>());
+        Assert.AreEqual("2026-12-31", table["period_end"]!.GetValue<string>());
         CollectionAssert.AreEqual(
             new[] { "område=Aalborg", "område=Vejle", "område (V2)=Byer" }, values.ConvertAll(v => $"{v.Variable}={v.Value}"));
     }
@@ -580,6 +582,7 @@ public sealed class IndexingTests
 
         Assert.AreEqual("2024M11", table["starttidspunkt"]!.GetValue<string>());
         Assert.AreEqual("2025M02", table["sluttidspunkt"]!.GetValue<string>());
+        Assert.AreEqual("2024-01-01", table["period_start"]!.GetValue<string>());
         CollectionAssert.AreEqual(new[] { "opførelsesår", "opførelsesår", "antal", "antal" }, values.ConvertAll(v => v.Variable));
     }
 }
