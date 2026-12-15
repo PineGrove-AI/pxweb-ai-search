@@ -110,9 +110,16 @@ With `DATA_SOURCE=PX`, PxWeb and AI search use the PX files in `px\`.
 A file that can't be read is named in PxWebApi's log and left out; the rest still work. A table's id is the
 `TABLEID` or `MATRIX` in the file, not the file's name.
 
-AI search favours tables that are viewed more, if you put how often each one is viewed in
-`catalogue\table-views.csv`: a line `table,views` first, then one line per table, such as `FOLK1A,45728`. It works for
-CNMM too, and without the file. Update search after changing it.
+AI search can know more about the tables than PxWebApi does, from `catalogue\table-metadata.json`: how often
+each table is viewed, which search favours, and a description written for search to find it by, in each language:
+
+```json
+{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "Hvor mange der bor i hver kommune ...", "en": "..." } } }
+```
+
+Any table may have any of them, and the rest none. It works for CNMM too, and without the file. Update search after
+changing it: AI search doesn't notice the file change by itself. A description that PxWebApi gives (a PX file's
+`DESCRIPTION`, or CNMM's `MenuSelection.Description`) is used too, unless it is only the title again.
 
 ## A CNMM database
 

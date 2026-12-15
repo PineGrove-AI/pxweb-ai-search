@@ -51,6 +51,20 @@ public sealed class CatalogueBuilderTests
     }
 
     [TestMethod]
+    public void Written_descriptions_follow_the_title()
+    {
+        var table = Table("D1", "Befolkning efter område og tid", "år");
+        table["semantic_description"] = "Hvor mange der bor i hver kommune.";
+        table["pxweb_description"] = "Folketal 1. januar";
+
+        var record = CatalogueBuilder.Build([table], [], CatalogueWords.Danish).Tables[0]!.AsObject();
+
+        CollectionAssert.AreEqual(
+            new[] { "maintable", "level3", "description", "pxweb_description", "semantic_description" },
+            record.Select(f => f.Key).Take(5).ToList());
+    }
+
+    [TestMethod]
     public void A_language_without_words_of_its_own_gets_none_of_the_others()
     {
         var build = CatalogueBuilder.Build(

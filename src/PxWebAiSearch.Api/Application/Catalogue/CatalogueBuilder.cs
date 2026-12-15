@@ -90,8 +90,10 @@ public static partial class CatalogueBuilder
     };
 
     // The fields an indexer that writes a record as text should meet first: "disambiguated" is the rest
-    // of the title, so it belongs beside the description, not after the digest.
-    private static readonly string[] HeadFields = ["maintable", "level1", "level2", "level3", "description", "disambiguated"];
+    // of the title, so it belongs beside the description, not after the digest. The written descriptions
+    // come next: they say what the title doesn't.
+    private static readonly string[] HeadFields =
+        ["maintable", "level1", "level2", "level3", "description", "disambiguated", "pxweb_description", "semantic_description"];
 
     /// <summary>Leading classification codes: "01 FØDEVARER", "H302050 Fødevareuddannelser", "657-00657
     /// Herning Kommune". Nobody types them.</summary>

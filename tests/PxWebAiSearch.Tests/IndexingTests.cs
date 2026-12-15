@@ -458,15 +458,75 @@ public sealed class IndexingTests
     }
 
     [TestMethod]
-    public async Task View_counts_come_from_the_file_with_either_separator()
+    public async Task View_counts_and_semantic_descriptions_come_from_the_file_in_the_catalogues_language()
     {
         var stack = Stack();
-        await File.WriteAllTextAsync(stack.Settings.ViewsFile, "table;views\nFOLK1A;45728\n\"BIL5\",12\n");
+        // A regional code gets its language's description.
+        stack.PxWebApi.Languages["vi-VN"] = Data()["vi"];
+        await File.WriteAllTextAsync(stack.Settings.ExtrasFile, """
+            {
+              "FOLK1A": { "views": 45728, "semantic_description": { "da": " Hvor mange der bor i landet. ", "en": "How many live here." } },
+              "BIL5": { "views": 12, "owner": "someone" },
+              "V02.01": { "semantic_description": { "VI": "Dân số theo tỉnh." } }
+            }
+            """);
+
+        var da = await stack.Reader.ReadAsync("da", default);
+        var vi = await stack.Reader.ReadAsync("vi-VN", default);
+
+        Assert.AreEqual(45728, da.Tables[0]!["visninger"]!.GetValue<long>());
+        Assert.AreEqual("Hvor mange der bor i landet.", da.Tables[0]!["semantic_description"]!.GetValue<string>());
+        Assert.AreEqual(12, da.Tables[1]!["visninger"]!.GetValue<long>());
+        Assert.IsNull(da.Tables[1]!["semantic_description"]);
+        Assert.AreEqual(0, vi.Tables[0]!["visninger"]!.GetValue<long>());
+        Assert.AreEqual("Dân số theo tỉnh.", vi.Tables[0]!["semantic_description"]!.GetValue<string>());
+    }
+
+    [TestMethod]
+    public async Task A_long_semantic_description_is_cut_at_a_word()
+    {
+        var stack = Stack();
+        var words = string.Join(' ', Enumerable.Repeat("befolkning", 200));
+        await File.WriteAllTextAsync(stack.Settings.ExtrasFile, $$"""{ "FOLK1A": { "semantic_description": { "da": "{{words}}" } } }""");
+
+        var description = (await stack.Reader.ReadAsync("da", default)).Tables[0]!["semantic_description"]!.GetValue<string>();
+
+        Assert.IsLessThanOrEqualTo(TableExtras.SemanticDescriptionBudget, description.Length);
+        Assert.EndsWith("befolkning", description);
+    }
+
+    [TestMethod]
+    public async Task A_broken_file_keeps_the_catalogue_being_searched()
+    {
+        var stack = Stack();
+        Assert.AreEqual("completed", (await stack.ReindexAsync()).State);
+        await File.WriteAllTextAsync(stack.Settings.ExtrasFile, """{ "FOLK1A": { "views": 1, } """);
+        stack.PxWebApi.Next = Data("Ny befolkning");
+
+        var run = await stack.ReindexAsync();
+
+        Assert.AreEqual("failed", run.Languages["da"].Outcome);
+        StringAssert.Contains(run.Languages["da"].Error, "is not valid JSON");
+    }
+
+    [TestMethod]
+    public async Task PxWebApis_description_is_kept_unless_it_is_the_title_again()
+    {
+        var stack = Stack();
+        stack.PxWebApi.Languages = new()
+        {
+            ["da"] =
+            [
+                new("FOLK1A", "Befolkning", Values: ["Aalborg"]) { Description = "Folketal den 1. i kvartalet" },
+                // A PX file with DESCRIPTION: PxWebApi gives it as the label too.
+                new("BIL5", "Biler i alt", Values: ["Benzin"]) { Description = "Biler i alt" },
+            ],
+        };
 
         var data = await stack.Reader.ReadAsync("da", default);
 
-        Assert.AreEqual(45728, data.Tables[0]!["visninger"]!.GetValue<long>());
-        Assert.AreEqual(12, data.Tables[1]!["visninger"]!.GetValue<long>());
+        Assert.AreEqual("Folketal den 1. i kvartalet", data.Tables[0]!["pxweb_description"]!.GetValue<string>());
+        Assert.IsNull(data.Tables[1]!["pxweb_description"]);
     }
 
     [TestMethod]
@@ -494,7 +554,7 @@ public sealed class IndexingTests
               "T":{"label":"tid","category":{"label":{"2008K1":"2008K1"}}}}}
             """)!.AsObject();
 
-        var (table, values) = CatalogueReader.Map(listed, metadata, CatalogueWords.Danish, new Dictionary<string, long>());
+        var (table, values) = CatalogueReader.Map(listed, metadata, CatalogueWords.Danish, new Dictionary<string, TableExtra>());
 
         Assert.AreEqual("V02.01", table["maintable"]!.GetValue<string>());
         Assert.AreEqual("Tal - Kvartal", table["level3"]!.GetValue<string>());
@@ -516,7 +576,7 @@ public sealed class IndexingTests
               "T":{"label":"năm","category":{"label":{"a":"2025M02","b":"2024M11"}}}}}
             """)!.AsObject();
 
-        var (table, values) = CatalogueReader.Map(listed, metadata, CatalogueWords.Neutral, new Dictionary<string, long>());
+        var (table, values) = CatalogueReader.Map(listed, metadata, CatalogueWords.Neutral, new Dictionary<string, TableExtra>());
 
         Assert.AreEqual("2024M11", table["starttidspunkt"]!.GetValue<string>());
         Assert.AreEqual("2025M02", table["sluttidspunkt"]!.GetValue<string>());

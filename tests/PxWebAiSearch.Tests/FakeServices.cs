@@ -17,7 +17,11 @@ namespace PxWebAiSearch.Tests;
 /// </summary>
 internal sealed class FakePxWebApi : HttpMessageHandler
 {
-    public sealed record Table(string Id, string Label, string Updated = "2026-01-01T08:00:00Z", params string[] Values);
+    public sealed record Table(string Id, string Label, string Updated = "2026-01-01T08:00:00Z", params string[] Values)
+    {
+        /// <summary>PxWebApi's own: a PX file's DESCRIPTION, or CNMM's MenuSelection.Description.</summary>
+        public string Description { get; init; } = "";
+    }
 
     private int _menuRuns, _indexRuns;
 
@@ -59,7 +63,7 @@ internal sealed class FakePxWebApi : HttpMessageHandler
                     {
                         ["tables"] = new JsonArray([.. Languages[language].Select(t => new JsonObject
                         {
-                            ["id"] = t.Id, ["label"] = t.Label, ["updated"] = t.Updated,
+                            ["id"] = t.Id, ["label"] = t.Label, ["description"] = t.Description, ["updated"] = t.Updated,
                             ["firstPeriod"] = "2020", ["lastPeriod"] = "2025", ["timeUnit"] = "Annual",
                             ["links"] = new JsonArray(request.RequestUri.Query),
                         })]),
@@ -216,7 +220,7 @@ internal sealed class IndexingStack
     public IndexingSettings Settings { get; } = new()
     {
         StateDirectory = Directory.CreateTempSubdirectory().FullName,
-        ViewsFile = Path.Combine(Directory.CreateTempSubdirectory().FullName, "views.csv"),
+        ExtrasFile = Path.Combine(Directory.CreateTempSubdirectory().FullName, "table-metadata.json"),
         PublishPollInterval = TimeSpan.Zero,
         PublishRetryDelay = TimeSpan.Zero,
         CheckEveryMinutes = 0,
@@ -237,7 +241,7 @@ internal sealed class IndexingStack
             Url = "http://pxweb-api:8080/api/v2", AdminKey = "admin", PollInterval = TimeSpan.Zero, RateLimitDelay = TimeSpan.Zero,
         }, time);
         Live = new LiveCatalogues(Settings, NullLogger<LiveCatalogues>.Instance);
-        Reader = new CatalogueReader(client, Settings, new TableViews(Settings, NullLogger<TableViews>.Instance));
+        Reader = new CatalogueReader(client, Settings, new TableExtras(Settings, NullLogger<TableExtras>.Instance));
         var publisher = new CataloguePublisher(Kb.Api, KbSettings, Settings, time, NullLogger<CataloguePublisher>.Instance);
         Service = new IndexingService(client, Reader, new CatalogueIndexer(Reader, publisher, Live, Settings, time),
             Live, KbSettings, Settings, time, NullLogger<IndexingService>.Instance);

@@ -16,7 +16,7 @@ PxWeb (browser) --GET /plugins/ai-search/search?query=..------> PxWebApi --> sea
 1. **Intent.** One call to a chat model turns the question into `{ query, keywords, breakdowns, frequency, years }`, as
    JSON. The prompt is the language's ([Prompts/](Prompts/)).
 2. **Retrieval.** The query and keywords go to the knowledge base, which searches one record per table (title,
-   subjects, a digest of the values) with vectors and keywords, and reranks if it has a reranker.
+   subjects, descriptions, a digest of the values) with vectors and keywords, and reranks if it has a reranker.
 3. **Tables.** The table codes are read from the results in order. Tables whose period can't cover a year the
    intent names ("i 2025") move down. The model picks the years, so this works in any language; only a year
    written in the question counts.
@@ -60,8 +60,11 @@ the code are the same in every language: only these files are a language's.
 **Files:**
 
 - `/App/State`: which of the knowledge base's catalogues is searched. Keep it on a volume.
-- `/App/Catalogue/table-views.csv`, optional: how often each table is viewed (`table,views`, or `;`), which
-  search favours. Read again for every build.
+- `/App/Catalogue/table-metadata.json`, optional: what PxWebApi doesn't have, by table id, `views` (which search
+  favours) and `semantic_description` by language, such as
+  `{ "FOLK1A": { "views": 45728, "semantic_description": { "da": "...", "en": "..." } } }`. Read again for every
+  build, but a change to it doesn't start one: call `/api/reindex`. A file that isn't valid JSON fails the build,
+  and the catalogue being searched stays. Descriptions over 1000 characters are cut.
 
 ## Running the plugin
 

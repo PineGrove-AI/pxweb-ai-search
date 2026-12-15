@@ -57,7 +57,7 @@ builder.Services.AddScoped<SearchService>();
 // Everything is read through PxWebApi, never from its database. Singletons, as the service that runs them is.
 builder.Services.AddHttpClient<PxWebApiClient>(c => c.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddSingleton<LiveCatalogues>();
-builder.Services.AddSingleton<TableViews>();
+builder.Services.AddSingleton<TableExtras>();
 builder.Services.AddSingleton<CatalogueReader>();
 builder.Services.AddSingleton<CataloguePublisher>();
 builder.Services.AddSingleton<CatalogueIndexer>();
