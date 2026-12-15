@@ -45,7 +45,7 @@ public interface IKnowledgeBaseApi
     Task<KbFileList> ListFilesAsync(Guid folderId, string? name = null, CancellationToken ct = default);
 }
 
-public sealed class KbSearchRequest
+public sealed record KbSearchRequest
 {
     public string Query { get; set; } = string.Empty;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -61,9 +61,16 @@ public sealed class KbSearchRequest
     public List<KbSearchBoost>? Boosts { get; set; }
     /// <summary>0 is off.</summary>
     public double KeywordBoost { get; set; }
+    /// <summary>Only records whose fields are in these ranges, all of them. A field no file in scope has is a 400.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<KbSearchFilter>? Filters { get; set; }
 }
 
 public sealed record KbSearchBoost(string Field, double Weight);
+
+/// <summary>A range on a record's numeric or date field, bounds inclusive: a number, or a date such as 1950-12-31.</summary>
+/// <param name="IncludeMissing">Whether records without the field pass.</param>
+public sealed record KbSearchFilter(string Field, string? Min = null, string? Max = null, bool IncludeMissing = false);
 
 public sealed record KbSearchResponse(List<KbPassage> Results);
 
