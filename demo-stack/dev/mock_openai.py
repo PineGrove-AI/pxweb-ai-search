@@ -1,17 +1,17 @@
 """A stand-in for OpenAI's API, to test the stack's OpenAI path without a key (demo-stack/dev/README.md).
 
 Answers /v1/embeddings and /v1/chat/completions the way OpenAI does, and prints one JSON line per
-request with what the router actually sent (model, dimensions, the request's fields), so a test can
-check that, e.g., dimensions=1024 arrives and chat_template_kwargs doesn't.
+request with what actually arrived (model, dimensions, the request's fields), so a test can check that,
+e.g., dimensions=1024 arrives and chat_template_kwargs doesn't.
 
 Embeddings have as many dimensions as asked for (OpenAI's default of 1,536 when not asked), so a
-router that drops `dimensions` makes the knowledge base refuse the vectors, as it would with OpenAI.
+knowledge base that doesn't ask for 1,024 refuses the vectors, as it would with OpenAI.
 The vectors are a hash of the text: nothing semantic, but the same text always gives the same vector.
 The chat answer is the search intent schema filled from the question: query = the question,
 keywords = its longer words, years = every number in it from 1800 to 2099.
 
 With MOCK_VLLM=1 it is vLLM with bge-m3 and a reranker instead: 1,024 dimensions, refuses `dimensions`,
-and answers /rerank with the documents in reverse order (compose.mock-gateway.yml).
+and answers /rerank with the documents in reverse order (compose.mock-vllm.yml).
 """
 
 import hashlib
@@ -26,7 +26,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # MOCK_RATE_LIMIT_EVERY=N refuses every Nth embeddings request with 429 and Retry-After: 1, as OpenAI does
-# at an account's tokens-per-minute limit: the router must retry it.
+# at an account's tokens-per-minute limit: the knowledge base must retry it.
 RATE_LIMIT_EVERY = int(os.environ.get("MOCK_RATE_LIMIT_EVERY", "0"))
 # MOCK_RATE_LIMIT_WINDOW=S: a spent tokens-per-minute budget. The first 3 embeddings requests pass, then
 # every request is refused (429, Retry-After: the seconds left) until S seconds after the first one.

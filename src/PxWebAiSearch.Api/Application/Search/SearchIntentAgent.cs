@@ -63,8 +63,8 @@ public enum Frequency { Monthly, Quarterly, Annual }
 /// </summary>
 public sealed class SearchIntentAgentDefinition
 {
-    /// <summary>The LiteLLM model name (litellm/).</summary>
-    public string Model { get; set; } = "search-intent";
+    /// <summary>The chat model, by the API's name for it (MODELS_CHAT in compose.yml).</summary>
+    public string Model { get; set; } = "gpt-4.1-mini";
     /// <summary>
     /// The system prompts' folder, relative to the app's content root: <c>search-intent.{language}.md</c>
     /// for languages with a prompt of their own, and <see cref="GeneralFile"/> for the others. Next to each, a

@@ -1,6 +1,6 @@
 namespace PxWebAiSearch.Api.Config;
 
-/// <summary>The model router (LiteLLM) every model call goes through.</summary>
+/// <summary>The models' OpenAI-compatible API: OpenAI's, or your own. Its address is without /v1.</summary>
 public sealed class ModelSettings
 {
     public string BaseUrl { get; set; } = string.Empty;

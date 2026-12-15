@@ -5,11 +5,11 @@ using OpenAI;
 
 namespace PxWebAiSearch.Api.Infrastructure.Models;
 
-/// <summary>Chat clients against the model router (LiteLLM, OpenAI-compatible).</summary>
+/// <summary>Chat clients against the models' OpenAI-compatible API.</summary>
 public static class ModelClients
 {
     /// <summary>
-    /// A chat client for <paramref name="model"/> (a LiteLLM model name) with no retries: a retried
+    /// A chat client for <paramref name="model"/> (the API's name for it) with no retries: a retried
     /// call is a second generation on the GPU while the first may still be running.
     /// </summary>
     public static IChatClient CreateChatClient(string baseUrl, string apiKey, string model, TimeSpan networkTimeout)

@@ -1,5 +1,5 @@
 # A release on a tag such as v1.2.3: builds search-api and the configured PxWebApi, publishes them on ghcr.io,
-# pins them in compose.yml (the plugin) and demo-stack/deploy/docker-compose.yml (the demo stack), and attaches
+# pins them in compose.yml (the plugin) and demo-stack/docker-compose.yml (the demo stack), and attaches
 # two zips to the GitHub release: the demo stack, which includes the plugin's compose file, and the plugin alone.
 #
 # New packages are private. The zip can only be made once every image in it can be downloaded without a
@@ -63,7 +63,7 @@ jobs:
             ${{ env.REGISTRY }}/${{ matrix.name }}:${{ github.ref_name }}
             ${{ env.REGISTRY }}/${{ matrix.name }}:${{ github.sha }}
 
-      # The digest for all platforms, for demo-stack/deploy/docker-compose.yml.
+      # The digest for all platforms, for demo-stack/docker-compose.yml.
       - name: Record the digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -83,7 +83,7 @@ jobs:
       contents: write
     env:
       # Every compose file with images in it.
-      COMPOSE_FILES: compose.yml demo-stack/deploy/docker-compose.yml
+      COMPOSE_FILES: compose.yml demo-stack/docker-compose.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -124,8 +124,9 @@ jobs:
           done
           exit $failed
 
-      # The demo stack's folder, with the plugin's compose file and its files next to docker-compose.yml as
-      # ai-search.yml, litellm/ and setup/ (in the repo they are at its root), and the plugin alone.
+      # The demo stack's folder without what only the repo needs (dev/, pxwebapi/), with the plugin's compose
+      # file and setup/ next to docker-compose.yml (in the repo they are at its root, the compose file as
+      # compose.yml, here ai-search.yml), and the plugin alone.
       - name: Make the zips
         run: |
           images() {
@@ -133,10 +134,11 @@ jobs:
           }
 
           name="pxweb-ai-search-$GITHUB_REF_NAME"
-          cp -R demo-stack/deploy "$name"
+          cp -R demo-stack "$name"
+          rm -r "$name/dev" "$name/pxwebapi"
           cp compose.yml "$name/ai-search.yml"
-          cp -R litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$name/"
-          sed -i 's|^\(  - path: \[\)\.\./\.\./compose\.yml,|\1ai-search.yml,|' "$name/docker-compose.yml"
+          cp -R setup LICENSE NOTICE LICENSE-knowledge-base.txt "$name/"
+          sed -i 's|^\(  - path: \[\)\.\./compose\.yml,|\1ai-search.yml,|' "$name/docker-compose.yml"
           grep -q '^  - path: \[ai-search.yml, ai-search.override.yml\]$' "$name/docker-compose.yml" ||
             { echo "The include in $name/docker-compose.yml wasn't changed" >&2; exit 1; }
           {
@@ -148,7 +150,7 @@ jobs:
 
           plugin="pxweb-ai-search-plugin-$GITHUB_REF_NAME"
           mkdir "$plugin"
-          cp -R compose.yml .env.example litellm setup LICENSE NOTICE LICENSE-knowledge-base.txt "$plugin/"
+          cp -R compose.yml .env.example setup LICENSE NOTICE LICENSE-knowledge-base.txt "$plugin/"
           {
             echo "$plugin, made from $GITHUB_REPOSITORY $GITHUB_SHA"
             echo
@@ -159,7 +161,7 @@ jobs:
           } > "$plugin/VERSION.txt"
 
           # Both read without errors, with the secrets they require.
-          export LITELLM_MASTER_KEY=x KB_DB_PASSWORD=x KB_STORAGE_ACCESS_KEY=x KB_STORAGE_SECRET_KEY=x PXWEBAPI_ADMIN_KEY=x REINDEX_KEY=x
+          export MODELS_API_KEY=x KB_DB_PASSWORD=x KB_STORAGE_ACCESS_KEY=x KB_STORAGE_SECRET_KEY=x PXWEBAPI_ADMIN_KEY=x REINDEX_KEY=x
           for folder in "$name" "$plugin"; do
             cp "$folder/.env.example" "$folder/.env"
             (cd "$folder" && docker compose --profile setup config -q)

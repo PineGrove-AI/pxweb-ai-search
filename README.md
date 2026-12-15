@@ -11,8 +11,9 @@ AI search is a plugin for PxWebApi. This repository is that plugin, and a demo s
 
 ```mermaid
 flowchart LR
-    web["PxWeb 2"] --> api["PxWebApi"] -- "/plugins/ai-search/" --> search["search-api"] --> llm["LiteLLM"] --> models["Chat and embedding models"]
-    search --> kb["Knowledge base"]
+    web["PxWeb 2"] --> api["PxWebApi"] -- "/plugins/ai-search/" --> search["search-api"] --> kb["Knowledge base"]
+    search --> models["Chat and embedding models"]
+    kb --> models
     search -. "reads the tables" .-> api
 ```
 
@@ -20,19 +21,20 @@ flowchart LR
 |---|---|
 | **search-api**, the plugin | Turns a question into a search intent, finds the tables in the knowledge base, and keeps its index of PxWebApi's tables up to date |
 | **Knowledge base** | Searches the tables with vectors and keywords, and reranks |
-| **LiteLLM** | Routes model calls to OpenAI or your own models |
+| **Chat and embedding models** | OpenAI's, or your own behind an OpenAI-compatible API |
 | **PxWebApi**, **PxWeb 2** with plugins | List and forward the plugin, and show the search mode toggle |
 
 **PxWeb and PxWebApi are temporary here.** Their plugin system isn't upstream yet, so the demo stack runs
 PineGrove's forks ([PxWebApi](https://github.com/PineGrove-AI/PxWebApi), [PxWeb2](https://github.com/PineGrove-AI/PxWeb2)),
-each change offered upstream. Once merged, the demo stack can go, and search-api runs next to any PxWebApi.
+each change to be offered upstream. Once merged, the demo stack can go, and search-api runs next to any PxWebApi.
 
 ## Where to start
 
 | You want to | Read |
 |---|---|
-| Try it, or run it for real, with PxWeb | [demo-stack/deploy/](demo-stack/deploy/README.md), or download `pxweb-ai-search-<version>.zip` from the [releases](https://github.com/PineGrove-AI/pxweb-ai-search/releases) |
-| Run the plugin next to your own PxWebApi | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md#running-the-plugin) (`pxweb-ai-search-plugin-<version>.zip`) |
+| See what it is, on your own computer | [Try it on your laptop](demo-stack/README.md#try-it-on-your-laptop) |
+| Run it for other people, on a server | [Run it on a server](demo-stack/README.md#run-it-on-a-server) |
+| Add AI search to the PxWeb you already run | [Your own PxWeb](demo-stack/README.md#your-own-pxweb) |
 | Understand or change how search works | [src/PxWebAiSearch.Api/](src/PxWebAiSearch.Api/README.md) |
 | Develop: run from source, test, release | [demo-stack/dev/](demo-stack/dev/README.md) |
 
@@ -41,8 +43,7 @@ each change offered upstream. Once merged, the demo stack can go, and search-api
 ```
 src/PxWebAiSearch.Api/     search-api, the plugin (.NET)
 tests/                     its unit tests
-compose.yml, .env.example  the plugin with what it needs: search-api, LiteLLM, the knowledge base
-litellm/                   LiteLLM's settings
+compose.yml, .env.example  the plugin with what it needs: search-api and the knowledge base
 setup/                     setup.py: knowledge base setup, reindexing, a test search
 demo-stack/                PxWeb with AI search, until upstream has the plugin system
 .github/workflows/         the release

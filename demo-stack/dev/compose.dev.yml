@@ -1,11 +1,11 @@
-# Local development: the stack in demo-stack/deploy/, with search-api and PxWebApi built from this checkout, and the
-# other apps' ports open on this machine. demo-stack/deploy/.env names this file in COMPOSE_FILE (demo-stack/dev/.env.example), so
-# paths here are relative to demo-stack/deploy/.
+# Local development: the stack in demo-stack/, with search-api and PxWebApi built from this checkout, and the
+# other apps' ports open on this machine. demo-stack/.env names this file in COMPOSE_FILE (demo-stack/dev/.env.example), so
+# paths here are relative to demo-stack/.
 services:
   search-api:
     image: pxweb-ai-search-api:dev
     build:
-      context: ../..
+      context: ..
       dockerfile: src/PxWebAiSearch.Api/Dockerfile
       args:
         APP_VERSION: dev
@@ -14,7 +14,7 @@ services:
   pxweb-api:
     image: pxweb-ai-search-pxwebapi:dev
     build:
-      context: ../..
+      context: ..
       dockerfile: demo-stack/pxwebapi/Dockerfile
       args:
         # The PxWebApi image (with plugins) ours is built on. Unset: the default in demo-stack/pxwebapi/Dockerfile.
@@ -22,8 +22,6 @@ services:
     ports: ["127.0.0.1:8081:8080"]
 
   # For dotnet run (src/PxWebAiSearch.Api/appsettings.Development.json) and a look inside.
-  litellm:
-    ports: ["127.0.0.1:4000:4000"]
   kb-api:
     ports: ["127.0.0.1:5259:5259"]
   kb-web:

@@ -14,12 +14,12 @@ __pycache__/
 /catalogue/
 /compose.override.yml
 
-# What demo-stack/deploy/ gets when it runs (setup, your tables and settings): only the folder's own files are tracked.
-/demo-stack/deploy/px/*
-!/demo-stack/deploy/px/README.txt
-/demo-stack/deploy/catalogue/
-/demo-stack/deploy/certs/
-/demo-stack/deploy/docker-compose.override.yml
-/demo-stack/deploy/.env.*
-!/demo-stack/deploy/.env.example
+# What demo-stack/ gets when it runs (setup, your tables and settings): only the folder's own files are tracked.
+/demo-stack/px/*
+!/demo-stack/px/README.txt
+/demo-stack/catalogue/
+/demo-stack/certs/
+/demo-stack/docker-compose.override.yml
+/demo-stack/.env.*
+!/demo-stack/.env.example
 

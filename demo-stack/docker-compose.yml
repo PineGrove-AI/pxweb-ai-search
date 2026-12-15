@@ -5,19 +5,19 @@ name: pxweb-ai-search
 #
 #   browser, /reindex --> pxweb-web (PxWeb, :8080) --> pxweb-api (PxWebApi) --AI search--> search-api
 #                                                         |                                 |      |
-#                         PX files in px/, or your <------+        OpenAI or your <-- litellm    kb-api
-#                         CNMM database                            own models                      |
+#                         PX files in px/, or your <------+       OpenAI or your <----------+   kb-api
+#                         CNMM database                           own models <------------------+  |
 #                                                                                  kb-postgres, kb-seaweedfs
 #
 # Only PxWeb's port can be opened to other machines (WEB_BIND). The others are on 127.0.0.1, and must
 # stay there: the knowledge base has no sign-in. Settings and secrets are in .env, which setup makes
 # from .env.example. setup downloads the images that are missing.
 #
-# AI search itself (search-api, litellm and the knowledge base) is the plugin's own compose file, included
+# AI search itself (search-api and the knowledge base) is the plugin's own compose file, included
 # here with this folder's .env. ai-search.override.yml adds what the demo stack needs: PxWebApi's address,
 # and no port of search-api's own.
 include:
-  - path: [../../compose.yml, ai-search.override.yml]
+  - path: [../compose.yml, ai-search.override.yml]
     env_file: .env
 
 services:
