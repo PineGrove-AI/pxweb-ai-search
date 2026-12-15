@@ -2,49 +2,112 @@
 
 PxWeb 2 with AI search next to its keyword search: ask in plain language ("Hvor mange kvinder bor i Sengeløse?")
 and get the tables that answer it. Everything runs in Docker on Windows, macOS or Linux; only the language models
-are outside, at OpenAI or your own. PxWeb 2 and PxWebApi come from PineGrove's forks for now, which add the plugin
-system AI search uses. Source: [PineGrove-AI/pxweb-ai-search](https://github.com/PineGrove-AI/pxweb-ai-search).
+are outside, at OpenAI or your own. Source: [PineGrove-AI/pxweb-ai-search](https://github.com/PineGrove-AI/pxweb-ai-search).
 
-| You choose | With | |
-|---|---|---|
-| The data: PX files, or a CNMM database in PostgreSQL | `DATA_SOURCE` | [Your own PX files](#your-own-px-files), [A CNMM database](#a-cnmm-database) |
-| View counts and descriptions for AI search (optional) | `catalogue\table-metadata.json` | [Table metadata](#table-metadata) |
-| The languages | `LANGUAGES` | [Several languages](#several-languages) |
-| The models: OpenAI's, or your own | `MODELS` | [The models](#the-models) |
-| Where the images come from | `GHCR`, `DOCKER_HUB` | [Images](#images) |
+| You want to | Read |
+|---|---|
+| See what it is, on your own computer | [Try it on your laptop](#try-it-on-your-laptop) |
+| Run it for other people, on a server | [Run it on a server](#run-it-on-a-server) |
+| Add AI search to the PxWeb you already run | [Your own PxWeb](#your-own-pxweb) |
 
-There are no tables in this folder: bring PX files or a CNMM database. After new data, **something has to call
-`/reindex`** ([Updating search](#updating-search)); nothing does it on a schedule.
+The rest of this page is for looking things up: [updating search](#updating-search), [your data](#your-own-px-files),
+[languages](#several-languages), [models](#the-models), and [when something goes wrong](#when-something-goes-wrong).
 
-## What it needs
+## Try it on your laptop
+
+### What it needs
 
 - **8 GB RAM** and **15 GB free disk**, on x86-64 or ARM64.
-- **Docker:** Docker Desktop on Windows 10/11 (with WSL 2) or macOS, or Docker Engine 25+ with the Compose plugin
-  2.23.1+ on Linux. Docker Desktop needs a paid subscription in larger organisations; Rancher Desktop (dockerd
-  engine) is an alternative.
-- **Access to the image registries** ([Images](#images)). The first download is a few GB.
-- **An OpenAI API key**, or your own models behind an OpenAI-compatible gateway.
+- **Docker Desktop** on Windows 10/11 (with WSL 2) or macOS. It needs a paid subscription in larger organisations;
+  Rancher Desktop (dockerd engine) is an alternative.
+- **An OpenAI API key.** Getting a few thousand tables ready for AI search costs a few cents.
+- **Tables:** PX files, in folders for subjects. There are none in the zip. A [CNMM database](#a-cnmm-database)
+  works too.
+- **Internet access**, to download the images (a few GB the first time) and reach OpenAI.
 
-## Start it
+### Start it
 
-Unpack the zip to a short local path, such as `C:\pxweb-ai-search`. On Windows, first choose **Unblock** in the
-zip's Properties if it's there. Put your PX files in `px\`, or have your CNMM database's address and login ready.
+1. Download `pxweb-ai-search-<version>.zip` from the [releases](https://github.com/PineGrove-AI/pxweb-ai-search/releases).
+   On Windows, first choose **Unblock** in its Properties if it's there. Unpack it to a short local path, such as
+   `C:\pxweb-ai-search`.
+2. Put your PX files in `px\`.
+3. Start Docker Desktop. Then double-click **`setup.cmd`** on Windows, or run **`./setup.sh`** on macOS.
+4. Answer its two questions: where the tables are, and which models (OpenAI, with your key). It checks both.
+5. Wait a few minutes while it downloads the images, starts everything, reads the tables for AI search and tries
+   one search. Then open <http://localhost:8080> and choose *AI-søgning* in the search mode toggle.
 
-| Windows | macOS | Linux |
-|---|---|---|
-| Start Docker Desktop, double-click **`setup.cmd`** | Start Docker Desktop, run **`./setup.sh`** | Run **`./setup.sh`** as a user who may use Docker |
+Setup is safe to run again at any time: it only does what isn't done yet. Later, it shows what runs and a menu:
+start and check, update search, change the data or the models, stop.
 
-`setup.cmd` and `./setup.sh` take the same commands, such as `setup.cmd reindex`.
+### Change it, stop it, remove it
 
-The first start asks where the tables are and which models to use, and checks both. Everything else has a
-default in `.env`, which setup makes from `.env.example`; to change something first, such as the languages, copy
-`.env.example` to `.env` and edit it, and setup asks nothing. Then it downloads the images, indexes and embeds the
-tables (a few minutes, and a few cents at OpenAI per few thousand tables), runs a test search, and shows PxWeb's
-address: <http://localhost:8080>. Choose *AI-søgning* in the search mode toggle.
+- **Settings** are in `.env`, which setup makes from `.env.example`; each one is explained there. After changing
+  `.env`, run setup again: it updates search if the data or languages changed. To change something before the first
+  start, such as the [languages](#several-languages), copy `.env.example` to `.env` and edit it, and setup asks
+  nothing.
+- **Stop** it with *Stop* in setup's menu, or `docker compose stop` in the folder. Until then, Docker starts it again
+  when the computer restarts. Run setup to start it again.
+- **Remove** it with `docker compose down -v` in the folder, then delete the folder. This deletes AI search's index,
+  which can be made again; your PX files are in `px\`.
 
-Later starts show what runs and a menu. **After changing `.env`, run setup again**: it updates the index if the
-data or languages changed, and embeds everything again if the embedding model changed. Without a terminal, setup
-just starts and checks everything. Docker starts the stack again after a restart.
+## Run it on a server
+
+The same folder and setup as on a laptop, on a Linux server with Docker Engine 25+ and the Compose plugin 2.23.1+.
+Run `./setup.sh` as a user who may use Docker. Then:
+
+1. **Your data:** PX files in `px\`, or your [CNMM database](#a-cnmm-database), which setup asks for.
+2. **Your models,** if not OpenAI's: [The models](#the-models).
+3. **The address,** in `.env`, then run `./setup.sh` again:
+
+   | Setting | |
+   |---|---|
+   | `PUBLIC_URL` | Where people open PxWeb, such as `https://pxweb.example.dk`. PxWebApi uses it in its links. |
+   | `WEB_BIND`, `WEB_PORT` | Where your proxy reaches PxWeb: `127.0.0.1` for a proxy on the same machine, otherwise the internal address. |
+
+4. **A proxy in front,** for TLS. PxWeb, its API and `/reindex` share this one address, served from the root.
+   - **Visitors' addresses:** PxWebApi limits how often each visitor may call it, so the proxy must put the
+     visitor's address last in `X-Forwarded-For`. A proxy on a public address must be added to `set_real_ip_from`
+     in `pxweb/nginx.conf`.
+   - **`/reindex`** needs its key. To keep it internal, also block it in the proxy.
+   - **Everything else** listens on 127.0.0.1 only. Keep it that way: the knowledge base, where AI search keeps its
+     index, has no login.
+   - **Firewall:** Docker can open published ports past firewalls such as ufw, so restrict access with `WEB_BIND`.
+5. **Keeping search up to date:** whatever changes the data calls `/reindex` afterwards
+   ([Updating search](#updating-search)). Nothing does it on a schedule.
+6. **Downloads:** the server must reach the image registries ([Images](#images)), and OpenAI if you use it. Behind
+   a web proxy, see [Behind a web proxy](#behind-a-web-proxy).
+
+### Backup
+
+Back up `.env` (it has the passwords), `px\`, `catalogue\`, and files you added, such as
+`docker-compose.override.yml` or `certs\`. AI search's index can be made again. To restore on a new machine,
+unpack the same version, put the files back, empty `KB_API_KEY` and `KB_FOLDER_ID` in `.env` (unless that machine
+already has this stack's data in Docker), and run setup.
+
+### Installing a newer version
+
+1. In the old folder: `docker compose stop`.
+2. Unpack the new version to a new folder and **copy the old `.env` into it first**: it has the passwords for the
+   data Docker keeps. Copy the other backed-up files too, but keep the new version's own `litellm\` and `pxweb\`.
+3. Run setup in the new folder, then `./setup.sh reindex`.
+
+## Your own PxWeb
+
+AI search is a plugin for PxWebApi, which PxWeb 2 shows as a search mode toggle next to keyword search. **The
+official PxWebApi and PxWeb 2 don't have a plugin system yet.** Until they do, AI search only works with PineGrove's
+forks of [PxWebApi](https://github.com/PineGrove-AI/PxWebApi) and [PxWeb 2](https://github.com/PineGrove-AI/PxWeb2):
+their releases with a plugin system added, which is to be offered to the official projects. So you can't add AI search to a PxWeb you already run without changing its
+PxWebApi and PxWeb 2. Today, you can:
+
+- **Run this stack on your data, next to your PxWeb.** Give it your PX files or your CNMM database, and run it as
+  [on a server](#run-it-on-a-server). Your own PxWeb goes on as it is.
+- **Use the forks in your own hosting.** Run the forks' images instead of the official ones (such as
+  `ghcr.io/pinegrove-ai/pxwebapi:pinegrove-2.8.0.1` and `ghcr.io/pinegrove-ai/pxweb2:pinegrove-2.15.0.1`), and the
+  AI search plugin on its own next to them, from `pxweb-ai-search-plugin-<version>.zip`:
+  [Running the plugin](https://github.com/PineGrove-AI/pxweb-ai-search/blob/main/src/PxWebAiSearch.Api/README.md#running-the-plugin).
+  This hasn't been tried yet with a PxWebApi outside this stack.
+
+Once the official PxWebApi and PxWeb 2 have the plugin system, the second way works without the forks.
 
 ## Updating search
 
@@ -56,13 +119,13 @@ curl -H "X-Reindex-Key: <REINDEX_KEY>" http://localhost:8080/reindex           #
 ```
 
 A run is done when it's in `finished` with `state` `completed`. If it fails, search keeps the old index, so check
-the state. On a server, use `PUBLIC_URL` with `/reindex`. Unchanged languages aren't embedded again: 2,307 tables
-took about a minute and a half on our test machine.
+the state. On a server, use `PUBLIC_URL` with `/reindex`. Tables already read in a language aren't read again:
+2,307 tables took about a minute and a half on our test machine.
 
 - **Call it after every data change**: each database swap, each time new PX files are in place. Until the run is
   done, search shows the old tables. A call during a run is queued.
-- **`setup.cmd reindex`** does the same, but restarts PxWebApi first (PxWeb is down meanwhile). Use it by hand, and
-  with PX files after adding a language's first file or removing its last.
+- **`setup.cmd reindex`** (or `./setup.sh reindex`) does the same, but restarts PxWebApi first (PxWeb is down
+  meanwhile). Use it by hand, and with PX files after adding a language's first file or removing its last.
 
 AI search also checks for changes every 5 minutes (`INDEX_CHECK_EVERY_MINUTES`), but that only sees tables already in
 PxWebApi's search index, so it doesn't replace the call.
@@ -79,6 +142,7 @@ A table's id is the file's `TABLEID` or `MATRIX`. A file that can't be read is n
 
 ## A CNMM database
 
+CNMM is the database layout statistics offices keep PxWeb's tables in. This stack reads CNMM 2.4 in PostgreSQL.
 Choose it in setup (first start, or *Change the data* in the menu), which checks the connection. Or set
 `DATA_SOURCE=CNMM` and the `CNMM_*` settings in `.env` and run setup. `CNMM_OPTIONS` takes anything else, such as
 `SSL Mode=Require`.
@@ -89,9 +153,10 @@ Choose it in setup (first start, or *Change the data* in the menu), which checks
   doesn't work.
 - `DatabaseName` in `DataStorage` is the data tables' schema, in the same database.
 
-### Swapping it (blue/green)
+### Swapping to a new database
 
-`CNMM_HOST` can be an address you move to a new database. PxWebApi needs no restart:
+`CNMM_HOST` can be an address you move to a new database, so the old one serves until the new one is ready.
+PxWebApi needs no restart:
 
 1. Make the new database ready, then move the address to it. Old and new need the same schema name, users and passwords.
 2. **Call `/reindex`** after every swap.
@@ -112,7 +177,6 @@ viewed and what it is about, in the words people search with. Any table may have
 
 After changing it, [update search](#updating-search). The rules are in the
 [search-api README](https://github.com/PineGrove-AI/pxweb-ai-search/blob/main/src/PxWebAiSearch.Api/README.md#table-metadata).
-`table-views.csv` from earlier versions is no longer read: move its view counts here.
 
 ## Several languages
 
@@ -127,7 +191,10 @@ Vietnamese tables. AI search works in any language but is only tuned for Danish.
 
 ## The models
 
-All model calls go through the stack's LiteLLM. Change them in setup's menu, or in `.env` and run setup.
+AI search uses a chat model, which turns the question into a search, and an embedding model, which turns tables
+and questions into numbers that can be compared by meaning. With your own models, a reranker can also put the best
+tables first. All model calls go through the stack's LiteLLM. Change the models in setup's menu, or in `.env` and
+run setup.
 
 - **`MODELS=openai`** (default): `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_EMBEDDING_MODEL`
   (`text-embedding-3-large` or `-small`). `OPENAI_BASE_URL` for another OpenAI-compatible service.
@@ -135,7 +202,7 @@ All model calls go through the stack's LiteLLM. Change them in setup's menu, or 
   not `localhost`: it's called from a container) and `GATEWAY_API_KEY`. Model names default to `chat`, `embedding`
   and `rerank` (`GATEWAY_*_MODEL`). The embedding model must give 1,024 numbers, as bge-m3 does.
 
-LiteLLM's settings are in `litellm/`. **Changing the embedding model** embeds every table again, which setup does
+LiteLLM's settings are in `litellm\`. **Changing the embedding model** reads every table again, which setup does
 when the model, address or `MODELS` changes; run `setup.cmd reindex --fresh` if the gateway swaps the model under
 the same name. **Reranking** needs a gateway: OpenAI has no reranker, so with `MODELS=openai` the knowledge base logs
 `KB rerank failed; falling back to retrieval order` on every search. That's expected.
@@ -173,35 +240,21 @@ These routes only answer this machine and the internal network, skip the per-vis
 show the model and settings, so turn them off afterwards. From Docker on this machine, PxWeb's address is
 `host.docker.internal:8080` with Docker Desktop. `MODEL_LABEL` sets the model name each run records.
 
-## On a server
+## Other apps
 
-Set these in `.env` and run `./setup.sh`:
+Only PxWeb has a port. To open the others on this machine, add `docker-compose.override.yml` next to
+`docker-compose.yml` with the ones you want, and run setup. If a port is taken, change its first number; keep
+`127.0.0.1`.
 
-| Setting | |
-|---|---|
-| `PUBLIC_URL` | Where people open PxWeb, such as `https://pxweb.example.dk`. PxWebApi uses it in its links. |
-| `WEB_BIND`, `WEB_PORT` | Where your proxy reaches PxWeb: `127.0.0.1` for a proxy on the same machine, otherwise the internal address. |
-
-- **TLS** is your proxy's job. PxWeb, its API and `/reindex` share this one address, served from the root.
-- **Visitors' addresses:** PxWebApi rate-limits each visitor, so the proxy must put the visitor's address last in
-  `X-Forwarded-For`. A proxy on a public address must be added to `set_real_ip_from` in `pxweb/nginx.conf`.
-- **`/reindex`** needs its key. To keep it internal, also block it in the proxy.
-- **Everything else** listens on 127.0.0.1 only. Keep it that way: the knowledge base has no login. Run one search-api only.
-- **Firewall:** Docker can open published ports past firewalls such as ufw, so restrict access with `WEB_BIND`.
-
-### Backup
-
-Back up `.env` (it has the passwords), `px\`, `catalogue\`, and files you added, such as
-`docker-compose.override.yml` or `certs\`. The AI search index can be rebuilt. To restore on a new machine,
-unpack the same version, put the files back, empty `KB_API_KEY` and `KB_FOLDER_ID` in `.env` (unless that machine already has
-this stack's data in Docker), and run setup.
-
-### Installing a newer version
-
-1. In the old folder: `docker compose stop`.
-2. Unpack the new version to a new folder and **copy the old `.env` into it first**: it has the passwords for the
-   data Docker keeps. Copy the other backed-up files too, but keep the new version's own `litellm\` and `pxweb\`.
-3. Run setup in the new folder, then `setup.cmd reindex`.
+```yaml
+services:
+  kb-web:     # the knowledge base's app, to browse what AI search has read: http://localhost:3004
+    ports: ["127.0.0.1:3004:3004"]
+  search-api: # the search API with Swagger UI: http://localhost:5300/swagger
+    ports: ["127.0.0.1:5300:5300"]
+  pxweb-api:  # PxWebApi alone (also at PxWeb's address, /api/v2): http://localhost:8081/api/v2
+    ports: ["127.0.0.1:8081:8080"]
+```
 
 ## Images
 
@@ -225,22 +278,6 @@ setup. Image names after those prefixes and the digests must stay the same, so c
 platforms using a tool that keeps the digest (`docker pull`/`push` may not), or use a pull-through cache. Images
 you build yourself need their lines changed in the compose files. Run `docker login` first if needed.
 
-## Other apps
-
-Only PxWeb has a port. To open the others on this machine, add `docker-compose.override.yml` next to
-`docker-compose.yml` with the ones you want, and run setup. If a port is taken, change its first number; keep
-`127.0.0.1`.
-
-```yaml
-services:
-  kb-web:     # the knowledge base's app: http://localhost:3004
-    ports: ["127.0.0.1:3004:3004"]
-  search-api: # the search API with Swagger UI: http://localhost:5300/swagger
-    ports: ["127.0.0.1:5300:5300"]
-  pxweb-api:  # PxWebApi alone (also at PxWeb's address, /api/v2): http://localhost:8081/api/v2
-    ports: ["127.0.0.1:8081:8080"]
-```
-
 ## When something goes wrong
 
 `docker compose ps` shows what runs, and `docker compose logs --tail 100 <service>` why something doesn't. The
@@ -254,7 +291,7 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 | A table opens without numbers | See `pxweb-api`'s log; with CNMM it names the missing table or column. |
 | No AI search toggle, or no results | Run setup again. |
 | Tables missing or out of date | [Update search](#updating-search) and check that the run `completed`. |
-| `429` from PxWeb's API | Too many requests from one address: see "Visitors' addresses" under [On a server](#on-a-server). |
+| `429` from PxWeb's API | Too many requests from one address: see "Visitors' addresses" under [Run it on a server](#run-it-on-a-server). |
 | 401, 404 or 429 in `litellm`'s log | The API key, its model access, or its rate limits. |
 | "Embedding failed for N of … segments" | Usually OpenAI's tokens-per-minute limit. Run `setup.cmd reindex` later, or raise the account's tier; search keeps its old index meanwhile. |
 | Start over completely | `docker compose down -v`, delete `.env`, run setup. This deletes the AI search index. |
@@ -262,7 +299,7 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 ## What has been tested
 
 - PX files and CNMM 2.4 in PostgreSQL, with samples made from Statistics Denmark's 2,307 tables (real metadata,
-  made-up numbers), including blue/green swaps. Not with a copy of a real database.
+  made-up numbers), including database swaps. Not with a copy of a real database.
 - Setup on macOS (Apple Silicon). Windows and Linux run the same Docker commands, but haven't been tried, nor has
   a real server or your own registry.
 - Your own models and rerankers: the connections, with stand-ins, but not search quality or speed. Test that first.
@@ -281,8 +318,10 @@ services are `pxweb-web`, `pxweb-api`, `search-api`, `litellm`, `kb-api`, `kb-we
 | `setup\` | What setup runs inside a container. |
 | `VERSION.txt` | This version, and its images. |
 
-In the repository, two more folders aren't in the zip: [pxwebapi/](pxwebapi/README.md), the PxWebApi image with this
-stack's settings, and [dev/](dev/README.md), for running it from source.
+The repository has two more folders, not in the zip:
+[pxwebapi/](https://github.com/PineGrove-AI/pxweb-ai-search/tree/main/demo-stack/pxwebapi), the PxWebApi image with
+this stack's settings, and [dev/](https://github.com/PineGrove-AI/pxweb-ai-search/tree/main/demo-stack/dev), for
+running it from source.
 
 ## Licences
 
